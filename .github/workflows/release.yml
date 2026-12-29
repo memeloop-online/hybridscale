@@ -1,0 +1,59 @@
+name: Promote release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful main CI run ID
+        required: true
+        type: string
+      tag:
+        description: Published annotated tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  issues: read
+  contents: write
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Verify annotated tag, main CI and closed milestone
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN_ID" =~ ^[0-9]+$ ]]
+          repo="repos/$GH_REPO"
+          object=$(gh api "$repo/git/ref/tags/$TAG" |
+            jq -er '.object | select(.type == "tag") | .sha')
+          gh api "$repo/git/tags/$object" > tag.json
+          commit=$(jq -er 'select(.tag == env.TAG and .object.type == "commit") | .object.sha' tag.json)
+          jq -er '.message | select(length > 0)' tag.json > notes.md
+          attempt=$(gh api "$repo/actions/runs/$RUN_ID" |
+            jq -er --arg sha "$commit" '
+              select(.path == ".github/workflows/ci.yml" and .event == "push" and
+                     .head_branch == "main" and .head_sha == $sha and
+                     .status == "completed" and .conclusion == "success") | .run_attempt')
+          gh api --paginate --slurp "$repo/milestones?state=closed&per_page=100" |
+            jq -e 'any(.[][]; .title == env.TAG)'
+          echo "ATTEMPT=$attempt" >> "$GITHUB_ENV"
+
+      - name: Verify and publish the original CI files
+        shell: bash
+        run: |
+          name="hybridscale-$TAG-linux-amd64"
+          gh run download "$RUN_ID" --name "$name-$ATTEMPT" --dir artifacts
+          cd artifacts
+          archive="$name.tar.gz"
+          sha256sum "$archive" | cmp - "$archive.sha256"
+          gh release create "$TAG" --verify-tag --title "Hybridscale $TAG" \
+            --notes-file ../notes.md \
+            "$archive" "$archive.sha256"
