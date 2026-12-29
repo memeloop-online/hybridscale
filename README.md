@@ -63,3 +63,9 @@ Run `hybridscale boots --topology topology.json --node east --diagnose west`
 to include primary selection, the recent transport and local interface MTUs.
 See [interpreting a diagnosis](docs/diagnosis.md) to add evidence from the
 control plane or a receiving application.
+
+## Manage a host
+
+The Linux archive includes [installation and upgrade tools](docs/packaging.md)
+for systemd and OpenRC. Install in audit mode, inspect a local run, then
+choose when to schedule checks and transfer rule ownership.

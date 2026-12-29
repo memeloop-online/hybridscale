@@ -1,0 +1,46 @@
+name: Host packaging
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        init: [systemd, openrc]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ensure the hosted runner has Podman
+        run: |
+          if ! command -v podman; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends podman
+          fi
+      - name: Build the candidate and stage a release-format archive
+        run: |
+          cargo build --locked --release --bin hybridscale
+          version=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "hybridscale") | .version')
+          stage=$(mktemp -d)
+          cp tests/packaging.sh "$stage/"
+          archive="hybridscale-v${version}-linux-amd64.tar.gz"
+          tar -czf "$stage/$archive" packaging docs README.md ROADMAP.md examples -C target/release hybridscale
+          tar -xzf "$stage/$archive" -C "$stage" packaging
+          (cd "$stage" && sha256sum "$archive" > "$archive.sha256")
+          echo "STAGE=$stage" >> "$GITHUB_ENV"
+          echo "VERSION=v$version" >> "$GITHUB_ENV"
+      - name: Exercise installation, service startup, upgrade, revert and removal
+        run: |
+          echo "Testing $GITHUB_SHA on ${{ matrix.init }}"
+          bash tests/packaging-container.sh "${{ matrix.init }}" "$STAGE" "$VERSION"
