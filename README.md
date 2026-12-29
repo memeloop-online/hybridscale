@@ -14,7 +14,32 @@ packet proxy. Applications do not send traffic through it.
   reports differences. The host should remain reachable even if Kubernetes,
   GitOps or Hat is down.
 
-The two roles will share one Rust codebase and one `hybridscale` executable. The
+The two roles share one Rust codebase and one `hybridscale` executable. The
 first milestone is read-only. See the [roadmap](ROADMAP.md) for rollout gates
 and [GitHub milestones](https://github.com/memeloop-online/hybridscale/milestones)
 for progress. This project is independent of, and not endorsed by, Tailscale.
+
+## First audit
+
+This release observes Linux IPv4 hosts with subnet routes over a Tailscale
+interface, a CNI bridge and iptables source-preservation exceptions. See
+[what is checked](docs/audit.md) before interpreting a report.
+
+On a trusted machine with read access to the Kubernetes Node list, adapt
+[the example policy](examples/policy.json) to the nodes you administer:
+
+```sh
+kubectl get nodes -o json > nodes.json
+hybridscale hat --policy policy.json --inventory nodes.json > topology.new &&
+  mv topology.new topology.json
+```
+
+Copy **only the snapshot** to the appropriate host over an authenticated
+management channel. Run Boots with permission to read the local NAT table:
+
+```sh
+hybridscale boots --topology topology.json --node east
+```
+
+Boots needs `ip`, `iptables` and `tailscale` on the host, not a kubeconfig
+or Headscale token. It never applies changes. See [release verification](docs/releasing.md).
