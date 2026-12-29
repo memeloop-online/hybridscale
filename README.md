@@ -69,3 +69,6 @@ control plane or a receiving application.
 The Linux archive includes [installation and upgrade tools](docs/packaging.md)
 for systemd and OpenRC. Install in audit mode, inspect a local run, then
 choose when to schedule checks and transfer rule ownership.
+
+See [support and recovery](docs/support.md) for tested environments, trust
+boundaries and how to return a host to its last working state.

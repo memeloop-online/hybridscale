@@ -26,7 +26,6 @@ jobs:
           done
 
       - name: Package Linux amd64
-        if: github.event_name == 'push'
         id: package
         run: |
           cargo build --locked --release --bin hybridscale
@@ -36,6 +35,18 @@ jobs:
           tar -czf "$name.tar.gz" packaging docs README.md ROADMAP.md examples -C target/release hybridscale
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=v$version" >> "$GITHUB_OUTPUT"
+      - name: Verify isolation and upgrade on two independent K3s clusters
+        timeout-minutes: 18
+        run: |
+          previous=hybridscale-v0.6.0-linux-amd64.tar.gz
+          curl -qfsSL --retry 3 --proto '=https' \
+            "https://github.com/memeloop-online/hybridscale/releases/download/v0.6.0/$previous" \
+            -o "$previous"
+          echo "0973f1b4aab1a6eba598221894301003770742ca606032bf2eeee171fff8e88c  $previous" \
+            > "$previous.sha256"
+          sha256sum --check "$previous.sha256"
+          bash tests/isolation/cluster.sh "$PWD" "${{ steps.package.outputs.version }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'push'
         with:
