@@ -1,4 +1,4 @@
-use crate::{emit, host, local_api::LocalApi, read};
+use crate::{delivery, emit, host, local_api::LocalApi};
 use anyhow::{Context, Result, ensure};
 use clap::Args;
 use hybridscale::{Peer, Topology, routes};
@@ -51,7 +51,7 @@ impl Routes {
     }
 
     pub fn run(self) -> Result<ExitCode> {
-        let topology: Topology = serde_json::from_slice(&read(&self.topology)?)?;
+        let topology = delivery::topology(&self.topology)?;
         topology.validate()?;
         let local = member(&topology, &self.node)?;
         let _lock = self

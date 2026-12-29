@@ -1,6 +1,6 @@
 [package]
 name = "hybridscale"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 description = "Declarative hybrid-cloud networking for Kubernetes over Tailscale"
 repository = "https://github.com/memeloop-online/hybridscale"
@@ -8,7 +8,9 @@ publish = false
 
 [dependencies]
 anyhow = "1"
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
+ed25519-dalek = { version = "2.2", features = ["pem"] }
 ipnet = { version = "2", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

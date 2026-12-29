@@ -1,4 +1,5 @@
 mod advertise;
+mod delivery;
 mod host;
 mod local_api;
 
@@ -30,6 +31,10 @@ enum Role {
     Boots(host::Host),
     /// Preview or update the local Pod route, or inspect a peer's selection.
     Routes(advertise::Routes),
+    /// Compile and sign a freshly fetched Kubernetes inventory.
+    Publish(delivery::Publish),
+    /// Verify a downloaded publication and promote it for offline use.
+    Sync(delivery::Sync),
 }
 
 fn read(path: &Path) -> Result<Vec<u8>> {
@@ -52,5 +57,7 @@ fn main() -> Result<ExitCode> {
         }
         Role::Boots(host) => host.run(),
         Role::Routes(routes) => routes.run(),
+        Role::Publish(publish) => publish.run(),
+        Role::Sync(sync) => sync.run(),
     }
 }
