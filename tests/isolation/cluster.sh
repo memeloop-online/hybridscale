@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Disposable GitHub-hosted Linux amd64 runner only. Never use a caller's kubeconfig.
-set -euo pipefail
+set -Eeuo pipefail
 set +x
+trap 'echo "Lab failure in ${FUNCNAME[0]:-main} at line $LINENO" >&2' ERR
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 lab=$(mktemp -d)
@@ -156,6 +157,7 @@ start_tailscale() {
 
 observations() {
     local tool ip
+    echo "Checking $node: enrolled identity, inventory and CNI bridge"
     ts ip -4 >"$dir/ip.txt"
     ip=$(<"$dir/ip.txt")
     [[ $ip == "100.$octet."* ]]
@@ -183,13 +185,16 @@ start() {
 
 start a 81
 start b 83
+echo "Checking distinct node namespaces and control planes"
 [[ $(<"$lab/a/netns") != "$(<"$lab/b/netns")" ]]
 [[ -s $lab/a/cluster.uid && -s $lab/b/cluster.uid ]]
 [[ $(<"$lab/a/cluster.uid") != "$(<"$lab/b/cluster.uid")" ]]
 [[ $(<"$lab/a/ip.txt") != "$(<"$lab/b/ip.txt")" ]]
 for dir in "$lab"/{a,b}; do
+    echo "Checking $(<"$dir/node.txt") peer inventory"
     "$dir/bin/tailscale" status --json | jq -e --arg ip "$(<"$dir/ip.txt")" \
-        '(.Self.TailscaleIPs | index($ip)) != null and .Peer == {}' >/dev/null
+        '(.Self.TailscaleIPs | index($ip)) != null and has("Peer") and
+         (.Peer == {} or .Peer == null)' >/dev/null
 done
 echo "Independent clusters ready; starting delivery acceptance"
 bash "$here/run.sh" "$lab" "$@"
