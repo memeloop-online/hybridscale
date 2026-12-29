@@ -34,12 +34,23 @@ chmod 755 "$lab"/{headscale,tailscale,tailscaled}
 docker pull -q "$image" >/dev/null
 docker image inspect --format '{{index .RepoDigests 0}}' "$image"
 
+diagnose_startup() {
+    docker inspect -f 'K3s: {{.State.Status}}, exit {{.State.ExitCode}}, OOM {{.State.OOMKilled}}' "$id"
+    # Keep join commands, credentials and URLs out of runner output.
+    docker logs --tail 120 "$id" 2>&1 |
+        grep -Ei 'fatal|panic|level=error|cgroup|failed to start' |
+        grep -Eiv 'token|password|key=|authorization|https?://|secret|certificate' |
+        sed -E 's/[[:alnum:]_+-]{24,}/[redacted]/g' | tail -10 || true
+    kube get nodes -o wide || true
+}
+
 wait_for() {
     local end=$((SECONDS + $1))
     shift
     until "$@" >/dev/null 2>&1; do
-        if (( SECONDS >= end )); then
+        if (( SECONDS >= end )) || [[ $(docker inspect -f '{{.State.Running}}' "$id") != true ]]; then
             echo "Timeout: $1" >&2
+            diagnose_startup
             return 1
         fi
         sleep 2
@@ -60,9 +71,9 @@ start_k3s() {
     net=$(docker network create "hs-${lab##*/}-$label")
     networks+=("$net")
     id=$(docker run -d --privileged --network "$net" --hostname "$node" \
-        --log-driver none "$image" server --node-name "$node" \
+        --log-driver local "$image" server --node-name "$node" \
         --cluster-cidr "10.$octet.0.0/16" --service-cidr "10.$((octet+1)).0.0/16" \
-        --snapshotter native --flannel-iface eth0 \
+        --snapshotter native --flannel-iface eth0 --cluster-dns "10.$((octet+1)).0.10" \
         --disable=traefik,servicelb,metrics-server,local-storage,coredns)
     containers+=("$id")
     ns=$(docker exec "$id" readlink /proc/self/ns/net)
