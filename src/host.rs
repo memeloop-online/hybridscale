@@ -25,7 +25,7 @@ pub struct Host {
     apply: bool,
 }
 
-fn observe(program: &str, args: &[&str]) -> Option<String> {
+pub(crate) fn observe(program: &str, args: &[&str]) -> Option<String> {
     let result = Command::new(program)
         .args(args)
         .stdin(Stdio::null())
@@ -70,14 +70,14 @@ fn selections(report: &mut boots::Report, topology: &Topology, tunnel: &str, bri
     }
 }
 
-fn lock() -> Result<File> {
+pub(crate) fn lock(path: &std::path::Path) -> Result<File> {
     let file = File::options()
         .write(true)
         .create(true)
         .truncate(false)
-        .open("/run/hybridscale.lock")?;
+        .open(path)?;
     file.try_lock()
-        .context("cannot take the Boots writer lock")?;
+        .context("cannot take the Hybridscale writer lock")?;
     Ok(file)
 }
 
@@ -110,7 +110,10 @@ impl Host {
     }
 
     pub fn run(self) -> Result<ExitCode> {
-        let _writer = self.apply.then(lock).transpose()?;
+        let _writer = self
+            .apply
+            .then(|| lock("/run/hybridscale.lock".as_ref()))
+            .transpose()?;
         let topology =
             serde_json::from_slice(&read(&self.topology)?).context("invalid topology")?;
         let (mut report, rules) = self.inspect(&topology)?;

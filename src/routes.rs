@@ -44,6 +44,25 @@ fn identity(node: &Node, expected: Ipv4Addr) -> Evidence {
     result
 }
 
+/// Require the approved IPv4 on Self, not merely somewhere in the peer list.
+pub fn local_identity(status: &str, local: &Peer) -> anyhow::Result<()> {
+    let status: Status = serde_json::from_str(status)?;
+    if let Some(finding) = status.identity_finding(local) {
+        anyhow::bail!(finding.message);
+    }
+    Ok(())
+}
+
+/// Whether the exact primary route selects this peer. `None` is not a rejection.
+pub fn selection(status: &str, peer: &Peer) -> anyhow::Result<Option<bool>> {
+    let status: Status = serde_json::from_str(status)?;
+    Ok(match status.owner(peer) {
+        Evidence::Matches => Some(true),
+        Evidence::Contradicts => Some(false),
+        Evidence::Unknown => None,
+    })
+}
+
 impl Status {
     fn owner(&self, peer: &Peer) -> Evidence {
         let nodes = self
@@ -68,25 +87,29 @@ impl Status {
         result
     }
 
-    fn inspect(&self, local: &Peer, peers: &[Peer], findings: &mut Vec<Finding>) {
+    fn identity_finding(&self, local: &Peer) -> Option<Finding> {
         match self
             .this
             .as_ref()
             .map(|node| identity(node, local.tailnet_ip))
         {
-            Some(Evidence::Matches) => {}
-            Some(Evidence::Contradicts) => findings.push(Finding::drift(
+            Some(Evidence::Matches) => None,
+            Some(Evidence::Contradicts) => Some(Finding::drift(
                 "route",
                 format!(
                     "{}: Tailscale Self does not have {}",
                     local.name, local.tailnet_ip
                 ),
             )),
-            _ => findings.push(Finding::unknown(
+            _ => Some(Finding::unknown(
                 "route",
                 format!("{}: Tailscale Self IPv4 unavailable", local.name),
             )),
         }
+    }
+
+    fn inspect(&self, local: &Peer, peers: &[Peer], findings: &mut Vec<Finding>) {
+        findings.extend(self.identity_finding(local));
 
         // Self need not list the local CNI prefix as a selected primary route.
         for peer in peers {
