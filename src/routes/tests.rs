@@ -21,6 +21,65 @@ fn topology() -> [Peer; 2] {
 }
 
 #[test]
+fn active_path_prefers_direct_then_peer_relay_over_home_derp() {
+    let [_, peer] = topology();
+    let mut status = serde_json::json!({"Peer": {
+        "other": {"TailscaleIPs":["100.64.0.3"],"Online":false},
+        "target": {
+            "TailscaleIPs":["fd00::2","100.64.0.2"], "Online":true, "Active":true,
+            "CurAddr":"192.0.2.1:1234", "PeerRelay":"192.0.2.2:5678:vni:7", "Relay":"test"
+        }
+    }});
+    let check = |s: &serde_json::Value| path(&s.to_string(), &peer).unwrap();
+    assert_eq!(check(&status), PathKind::Direct);
+    status["Peer"]["target"]["CurAddr"] = "".into();
+    assert_eq!(check(&status), PathKind::PeerRelay);
+    assert_eq!(serde_json::to_value(check(&status)).unwrap(), "peer_relay");
+    status["Peer"]["target"]["PeerRelay"] = "".into();
+    assert_eq!(check(&status), PathKind::Relay);
+    status["Peer"]["target"]["Relay"] = "".into();
+    assert_eq!(check(&status), PathKind::Unknown);
+}
+
+#[test]
+fn inactive_or_offline_peers_do_not_report_a_transport() {
+    let [local, peer] = topology();
+    assert_eq!(path(STATUS, &local).unwrap(), PathKind::Unknown);
+    assert_eq!(path(STATUS, &peer).unwrap(), PathKind::Offline);
+    for (fields, expected) in [
+        (r#""Online":true,"Relay":"test""#, PathKind::Unknown),
+        (
+            r#""Online":true,"Active":false,"Relay":"test","TxBytes":42"#,
+            PathKind::Unknown,
+        ),
+        (
+            r#""Online":false,"Active":true,"CurAddr":"192.0.2.1:1234""#,
+            PathKind::Offline,
+        ),
+    ] {
+        let raw = STATUS.replace(r#""Online":false"#, fields);
+        assert_eq!(path(&raw, &peer).unwrap(), expected);
+    }
+}
+
+#[test]
+fn path_needs_a_unique_remote_identity_and_valid_status() {
+    let [_, peer] = topology();
+    let ambiguous = r#"{"Peer":{
+        "one":{"TailscaleIPs":["100.64.0.2"],"Online":false},
+        "two":{"TailscaleIPs":["100.64.0.2"],"Active":true,"Relay":"test"}
+    }}"#;
+    for raw in [
+        "{}",
+        ambiguous,
+        r#"{"Self":{"TailscaleIPs":["100.64.0.2"],"Online":false}}"#,
+    ] {
+        assert_eq!(path(raw, &peer).unwrap(), PathKind::Unknown);
+    }
+    assert!(path("{", &peer).is_err());
+}
+
+#[test]
 fn offline_does_not_invalidate_observed_routes() {
     let peers = topology();
     assert!(

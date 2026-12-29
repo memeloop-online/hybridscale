@@ -7,6 +7,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
+mod diagnosis;
+
 #[derive(Args)]
 pub struct Host {
     #[arg(long)]
@@ -23,6 +25,12 @@ pub struct Host {
     /// Reconcile owned IPv4 POSTROUTING exceptions and verify the result.
     #[arg(long)]
     apply: bool,
+    /// Include observed transport and route selection for one approved peer.
+    #[arg(long, value_name = "PEER", conflicts_with_all = ["plan", "apply"])]
+    diagnose: Option<String>,
+    /// Optional operator measurements for this directed path.
+    #[arg(long, requires = "diagnose")]
+    evidence: Option<PathBuf>,
 }
 
 pub(crate) fn observe(program: &str, args: &[&str]) -> Option<String> {
@@ -98,7 +106,7 @@ fn commit(transaction: &str) -> Result<()> {
 }
 
 impl Host {
-    fn inspect(&self, topology: &Topology) -> Result<(boots::Report, Option<String>)> {
+    fn inspect(&self, topology: &Topology) -> Result<(boots::Report, boots::Observations)> {
         let inputs = boots::Observations {
             status: observe("tailscale", &["status", "--json"]),
             routes: observe("ip", &["-j", "-4", "route", "show", "table", "all"]),
@@ -106,7 +114,7 @@ impl Host {
         };
         let mut report = boots::audit(topology, &self.node, &self.tunnel, &self.bridge, &inputs)?;
         selections(&mut report, topology, &self.tunnel, &self.bridge);
-        Ok((report, inputs.nat))
+        Ok((report, inputs))
     }
 
     pub fn run(self) -> Result<ExitCode> {
@@ -115,7 +123,10 @@ impl Host {
             .then(|| lock("/run/hybridscale.lock".as_ref()))
             .transpose()?;
         let topology = delivery::topology(&self.topology)?;
-        let (mut report, rules) = self.inspect(&topology)?;
+        let (mut report, inputs) = self.inspect(&topology)?;
+        if let Some(name) = &self.diagnose {
+            return self.diagnose(name, &topology, report, inputs.status.as_deref());
+        }
         let eligible = report
             .findings
             .iter()
@@ -127,7 +138,7 @@ impl Host {
                 .find(|n| n.name == self.node)
                 .context("missing local node")?;
             let desired = nat::expected(local, &topology.nodes, &self.tunnel, &self.bridge);
-            nat::plan(&rules.context("missing NAT table")?, &desired)?
+            nat::plan(&inputs.nat.context("missing NAT table")?, &desired)?
         } else {
             None
         };

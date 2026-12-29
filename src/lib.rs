@@ -1,6 +1,7 @@
 //! A topology describes operator-approved peers, not every machine on the tailnet.
 
 pub mod boots;
+pub mod diagnostics;
 pub mod hat;
 pub mod nat;
 pub mod publication;

@@ -56,3 +56,10 @@ withdrawing that subnet. This operation is independent of the NAT timer.
 
 [Publish and synchronize](docs/delivery.md) approved topology from a trusted
 GitOps installation. Boots uses a local store independently of delivery.
+
+## Diagnose a path
+
+Run `hybridscale boots --topology topology.json --node east --diagnose west`
+to include primary selection, the recent transport and local interface MTUs.
+See [interpreting a diagnosis](docs/diagnosis.md) to add evidence from the
+control plane or a receiving application.
