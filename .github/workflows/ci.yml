@@ -21,7 +21,9 @@ jobs:
       - name: Exercise Boots in a disposable network namespace
         run: |
           cargo build --locked --bin hybridscale
-          sudo unshare --net bash tests/netns.sh
+          for backend in nft legacy; do
+            sudo unshare --net bash tests/netns.sh "$backend"
+          done
 
       - name: Package Linux amd64
         if: github.event_name == 'push'
@@ -31,7 +33,7 @@ jobs:
           version=$(cargo metadata --locked --no-deps --format-version 1 |
             jq -er '.packages[] | select(.name == "hybridscale") | .version')
           name="hybridscale-v${version}-linux-amd64"
-          tar -czf "$name.tar.gz" -C target/release hybridscale
+          tar -czf "$name.tar.gz" packaging docs README.md ROADMAP.md examples -C target/release hybridscale
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

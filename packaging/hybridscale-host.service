@@ -1,0 +1,9 @@
+[Unit]
+Description=Hybridscale offline host check
+After=tailscaled.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hybridscale-host/run
+TimeoutStartSec=60
+UMask=0077

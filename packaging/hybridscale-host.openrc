@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+description="Hybridscale offline host check"
+
+depend() {
+    after tailscale tailscaled
+}
+
+start() {
+    umask 077
+    timeout 60 /opt/hybridscale-host/run
+}
+
+stop() {
+    # One shot: leave working rules in place.
+    return 0
+}

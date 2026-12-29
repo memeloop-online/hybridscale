@@ -8,7 +8,13 @@ boots=("$PWD/target/debug/hybridscale" boots --topology file.json --node node)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
-export PATH="$tmp:$PATH"
+backend=${1:-nft}
+mkdir bin
+for suffix in '' -save -restore; do
+    ln -s "$(command -v "iptables-$backend$suffix")" "bin/iptables$suffix"
+done
+export PATH="$tmp:$tmp/bin:$PATH"
+iptables --version
 
 cat >file.json <<'JSON'
 {"schema":1,"nodes":[

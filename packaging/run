@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+conf=${DESTDIR:-}/etc/hybridscale
+node=$(cat "$conf/host-node")
+mode=audit
+if [ -f "$conf/host-mode" ]; then mode=$(cat "$conf/host-mode"); fi
+set -- boots --topology "$conf/verified.json" --node "$node"
+case $mode in
+    audit) ;;
+    apply)
+        if ! owner=$(cat "$conf/owns-k3s-pod-peer") || [ -z "$node" ] || [ "$owner" != "$node" ]; then
+            echo "Apply requires ownership of k3s-pod-peer for $node" >&2
+            exit 1
+        fi
+        set -- "$@" --apply ;;
+    *) echo "Expected audit or apply in host-mode" >&2; exit 1 ;;
+esac
+exec "${DESTDIR:-}/opt/hybridscale-host/current/hybridscale" "$@"
