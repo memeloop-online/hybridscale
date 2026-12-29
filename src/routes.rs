@@ -21,6 +21,57 @@ struct Node {
     ips: Option<Vec<IpAddr>>,
     #[serde(rename = "PrimaryRoutes")]
     primary: Option<Vec<IpNet>>,
+    #[serde(rename = "Online")]
+    online: Option<bool>,
+    #[serde(rename = "Active")]
+    active: Option<bool>,
+    #[serde(rename = "CurAddr")]
+    current: Option<String>,
+    #[serde(rename = "PeerRelay")]
+    peer_relay: Option<String>,
+    #[serde(rename = "Relay")]
+    relay: Option<String>,
+}
+
+#[derive(Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PathKind {
+    Direct,
+    Relay,
+    PeerRelay,
+    Offline,
+    Unknown,
+}
+
+/// A recent peer path as reported by Tailscale, not a probe of packet delivery.
+pub fn path(status: &str, peer: &Peer) -> anyhow::Result<PathKind> {
+    let status: Status =
+        serde_json::from_str(status).map_err(|_| anyhow::anyhow!("invalid Tailscale status"))?;
+    let mut matches = status
+        .peers
+        .iter()
+        .flat_map(|map| map.values())
+        .filter(|node| identity(node, peer.tailnet_ip) == Evidence::Matches);
+    let (Some(node), None) = (matches.next(), matches.next()) else {
+        return Ok(PathKind::Unknown);
+    };
+
+    // Active reflects recent sends and may outlast a peer going offline.
+    // Relay alone can be the home DERP even when the current path is direct.
+    let present = |value: &Option<String>| value.as_ref().is_some_and(|s| !s.is_empty());
+    Ok(if node.online == Some(false) {
+        PathKind::Offline
+    } else if node.active != Some(true) {
+        PathKind::Unknown
+    } else if present(&node.current) {
+        PathKind::Direct
+    } else if present(&node.peer_relay) {
+        PathKind::PeerRelay
+    } else if present(&node.relay) {
+        PathKind::Relay
+    } else {
+        PathKind::Unknown
+    })
 }
 
 #[derive(Debug, PartialEq)]

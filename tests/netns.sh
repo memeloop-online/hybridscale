@@ -23,8 +23,8 @@ cat >tailscale <<'SH'
 cat <<'JSON'
 {"BackendState":"Running","Self":{"Online":true,"TailscaleIPs":["100.64.0.1"]},
  "Peer":{
-   "near":{"Online":true,"TailscaleIPs":["100.64.0.2"],"PrimaryRoutes":["10.32.2.0/24"]},
-   "far":{"Online":true,"TailscaleIPs":["100.64.0.10"],"PrimaryRoutes":["10.32.10.0/24"]}
+   "near":{"Online":true,"Active":true,"CurAddr":"192.0.2.1:12345","Relay":"test","TailscaleIPs":["100.64.0.2"],"PrimaryRoutes":["10.32.2.0/24"]},
+   "far":{"Online":true,"Active":true,"Relay":"test","TailscaleIPs":["100.64.0.10"],"PrimaryRoutes":["10.32.10.0/24"]}
  }}
 JSON
 SH
@@ -127,6 +127,14 @@ for pass in first repeat; do
 done
 
 rm writes
+"${boots[@]}" --diagnose near | jq -e '.path.selected and .path.peer_transport == "direct" and .path.bridge_mtu > 0'
+"${boots[@]}" --diagnose far | jq -e '.path.peer_transport == "relay"'
+echo '{"source_node":"node","target_node":"far","packet_size":1500,"path_mtu":1280,"policy_permits":false}' >evidence.json
+rc=0
+"${boots[@]}" --diagnose far --evidence evidence.json >diagnosis.json || rc=$?
+[[ $rc == 2 ]]
+jq -e '([.report.findings[].check] | sort) == ["mtu", "policy"]' diagnosis.json
+if "${boots[@]}" --diagnose near --apply; then exit 1; fi
 "${boots[@]}" --plan >plan.json
 jq -e 'keys == ["report", "transaction"] and
        .report.findings == [] and .transaction == null' plan.json
