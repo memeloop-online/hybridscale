@@ -58,7 +58,7 @@ wait_for() {
 }
 
 # These helpers use the container ID scoped to the current lab.
-kube() { docker exec "$id" k3s kubectl --request-timeout=10s "$@"; }
+kube() { docker exec "$id" kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=10s "$@"; }
 hs() { docker exec "$id" /tmp/lab/headscale -c /tmp/lab/config.yaml "$@"; }
 ts() { docker exec "$id" /tmp/lab/tailscale --socket=/tmp/lab/tailscaled.sock "$@"; }
 node_ready() { kube get node "$node" -o json | jq -e '.spec.podCIDR and any(.status.conditions[]; .type=="Ready" and .status=="True")'; }
@@ -81,6 +81,7 @@ start_k3s() {
     echo "$ns" >"$dir/netns"
     echo "$id" >"$dir/container.id"
     echo "$node" >"$dir/node.txt"
+    kube version --client
     wait_for 120 node_ready
     # Force a real pod sandbox, CNI address allocation and bridge route.
     wait_for 30 kube get serviceaccount default
