@@ -10,12 +10,12 @@ packet proxy. Applications do not send traffic through it.
 
 * **Hat** turns Kubernetes node inventory and an operator's policy into a
   topology snapshot. A node announcement alone is not a grant of trust.
-* **Boots** runs on a host, compares that snapshot with local networking and
-  reports differences. The host should remain reachable even if Kubernetes,
-  GitOps or Hat is down.
+* **Boots** compares that snapshot with local networking. It can also repair
+  IPv4 source preservation. The host uses a local copy of the last approved
+  snapshot even if Kubernetes, GitOps or Hat is down.
 
 The two roles share one Rust codebase and one `hybridscale` executable. The
-first milestone is read-only. See the [roadmap](ROADMAP.md) for rollout gates
+default is read-only. See the [roadmap](ROADMAP.md) for rollout gates
 and [GitHub milestones](https://github.com/memeloop-online/hybridscale/milestones)
 for progress. This project is independent of, and not endorsed by, Tailscale.
 
@@ -42,4 +42,6 @@ hybridscale boots --topology topology.json --node east
 ```
 
 Boots needs `ip`, `iptables` and `tailscale` on the host, not a kubeconfig
-or Headscale token. It never applies changes. See [release verification](docs/releasing.md).
+or Headscale token. See [source preservation](docs/source-preservation.md)
+before enabling writes, and [release verification](docs/releasing.md) for the
+artifact promotion process.
