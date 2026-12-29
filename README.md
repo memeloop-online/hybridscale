@@ -45,3 +45,9 @@ Boots needs `ip`, `iptables` and `tailscale` on the host, not a kubeconfig
 or Headscale token. See [source preservation](docs/source-preservation.md)
 before enabling writes, and [release verification](docs/releasing.md) for the
 artifact promotion process.
+
+## Route lifecycle
+
+The [route guide](docs/route-lifecycle.md) covers publishing a local Pod
+subnet, checking primary selection from another host and explicitly
+withdrawing that subnet. This operation is independent of the NAT timer.

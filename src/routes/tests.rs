@@ -37,28 +37,37 @@ fn offline_does_not_invalidate_observed_routes() {
 }
 
 #[test]
+fn local_identity_requires_self_ipv4() {
+    let [local, remote] = topology();
+    local_identity(STATUS, &local).unwrap();
+    assert!(local_identity(STATUS, &remote).is_err());
+    for raw in ["{", "{}", r#"{"Self":{"TailscaleIPs":["fd00::1"]}}"#] {
+        assert!(local_identity(raw, &local).is_err());
+    }
+}
+
+#[test]
 fn selection_requires_an_observed_ipv4_to_prove_drift() {
-    let peers = topology();
-    let owner = |raw: &str| {
-        serde_json::from_str::<Status>(raw)
-            .unwrap()
-            .owner(&peers[1])
-    };
+    let [_, peer] = topology();
+    let owner = |raw: &str| selection(raw, &peer).unwrap();
+    assert!(selection("{", &peer).is_err());
+    assert_eq!(owner(STATUS), Some(true));
+    assert_eq!(owner(&STATUS.replace("/24", "/16")), None);
     assert_eq!(
         owner(r#"{"Peer":{"key":{"Online":false,"TailscaleIPs":["100.64.0.2"]}}}"#),
-        Evidence::Unknown
+        None
     );
     assert_eq!(
         owner(r#"{"Peer":{"key":{"PrimaryRoutes":["10.2.0.0/24"]}}}"#),
-        Evidence::Unknown
+        None
     );
     assert_eq!(
         owner(&STATUS.replace("100.64.0.2", "100.64.0.3")),
-        Evidence::Contradicts
+        Some(false)
     );
     assert_eq!(
         owner(r#"{"Self":{"TailscaleIPs":["100.64.0.2"],"PrimaryRoutes":["10.2.0.0/24"]}}"#),
-        Evidence::Matches
+        Some(true)
     );
 }
 

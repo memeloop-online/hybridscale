@@ -1,4 +1,6 @@
+mod advertise;
 mod host;
+mod local_api;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -26,6 +28,8 @@ enum Role {
     },
     /// Audit the local host or explicitly reconcile source preservation.
     Boots(host::Host),
+    /// Preview or update the local Pod route, or inspect a peer's selection.
+    Routes(advertise::Routes),
 }
 
 fn read(path: &Path) -> Result<Vec<u8>> {
@@ -47,5 +51,6 @@ fn main() -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Role::Boots(host) => host.run(),
+        Role::Routes(routes) => routes.run(),
     }
 }
