@@ -1,4 +1,4 @@
-use crate::{emit, read};
+use crate::{delivery, emit};
 use anyhow::{Context, Result, ensure};
 use clap::Args;
 use hybridscale::{Level, Topology, boots, nat, routes};
@@ -114,8 +114,7 @@ impl Host {
             .apply
             .then(|| lock("/run/hybridscale.lock".as_ref()))
             .transpose()?;
-        let topology =
-            serde_json::from_slice(&read(&self.topology)?).context("invalid topology")?;
+        let topology = delivery::topology(&self.topology)?;
         let (mut report, rules) = self.inspect(&topology)?;
         let eligible = report
             .findings

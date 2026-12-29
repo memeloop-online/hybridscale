@@ -3,6 +3,7 @@
 pub mod boots;
 pub mod hat;
 pub mod nat;
+pub mod publication;
 pub mod routes;
 
 use anyhow::{Result, ensure};
