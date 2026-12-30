@@ -1,6 +1,7 @@
 # Hybridscale
 
-[Documentation](https://memeloop-online.github.io/hybridscale/) ·
+[English guide](https://memeloop-online.github.io/hybridscale/) ·
+[简体中文手册](https://memeloop-online.github.io/hybridscale/zh/) ·
 [Why Hybridscale?](docs/why-hybridscale.md) ·
 [Releases](https://github.com/memeloop-online/hybridscale/releases)
 
@@ -25,7 +26,8 @@ for progress. This project is independent of, and not endorsed by, Tailscale.
 
 ## Get started
 
-[Run a read-only audit](docs/index.md) on a pair of Linux hosts. Compare
+Start with the [offline example](docs/index.md) or [离线示例](docs/zh/index.md)
+before running a read-only audit on a pair of Linux hosts. Compare
 their reports with what a receiving Pod actually sees. A working path and
 an empty repair plan do not tell you which program owns the rules.
 

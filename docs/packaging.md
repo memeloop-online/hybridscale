@@ -14,10 +14,19 @@ musl hosts. Alpine does not need a glibc compatibility layer.
 
 The installer needs POSIX `sh`,
 `tar` with gzip support, `sha256sum`, `cmp`, `install`, `mktemp`, `readlink`
-and `mv -T`. OpenRC also needs `timeout`. On Alpine, install `coreutils`
-and `iproute2` with `apk add coreutils iproute2`. Boots needs the full
-iproute2 `ip`, not the BusyBox applet. Check that
-`ip -j -4 route show table all` returns JSON. Boots also uses `tailscale`
+and `mv -T`. OpenRC also needs `timeout`. On Alpine, the
+[v1.0.1 host test](support.md) used `iproute2-minimal` for a JSON-capable
+`ip`. The BusyBox applet is insufficient.
+
+```sh
+apk add coreutils iproute2-minimal
+command -v ip
+ip -j -4 route show table all
+```
+
+Expect a JSON array. If you see usage text or an unknown `-j` option, check
+which `ip` the service finds on `PATH` before running Boots. Keep route
+output private. Boots also uses `tailscale`
 and IPv4 `iptables`. For apply, pair `iptables-restore` with the same backend
 (`nft` or `legacy`) as `iptables` on each host. Do not change the host's
 selected backend during installation.
@@ -29,19 +38,36 @@ The installer compares the copied archive to the exact release checksum line
 before extracting `hybridscale`. This detects corruption, not substitution
 of both files. Authenticate the source of the checksum independently.
 
-```sh
-# Choose systemd (default) OR openrc.
-INIT=systemd sh packaging/install.sh install v1.0.1 /srv/releases
-# INIT=openrc sh packaging/install.sh install v1.0.1 /srv/releases
+Use this block **only for a fresh install**. Replace `east` with the approved
+node name and choose `systemd` (default) or `openrc`. For an existing package,
+use the upgrade procedure below. A reinstall can retain configuration from
+an earlier uninstall; inspect it rather than resetting it.
 
-cd /etc/hybridscale
-umask 077
-printf '%s\n' east >host-node
-printf '%s\n' audit >host-mode
-/opt/hybridscale-host/current/hybridscale --version
+```sh
+(
+  set -eC
+  INIT=systemd sh packaging/install.sh install v1.0.1 /srv/releases
+  /opt/hybridscale-host/current/hybridscale --version
+  readlink /opt/hybridscale-host/current
+
+  cd /etc/hybridscale
+  umask 077
+  for file in host-node host-mode owns-k3s-pod-peer; do
+    if [ -e "$file" ] || [ -L "$file" ]; then
+      echo "Review existing /etc/hybridscale/$file" >&2
+      exit 1
+    fi
+  done
+  printf '%s\n' east >host-node
+  printf '%s\n' audit >host-mode
+)
 ```
 
-Replace `east` with the approved node name. Keep this directory and all
+Expect `hybridscale 1.0.1` and `releases/v1.0.1`. These checks confirm the
+selected binary, not enrollment. On `west`, write `west` to `host-node` and
+use `--node west` for sync. Do not copy `east`'s ownership marker.
+
+Keep `/etc/hybridscale` and all
 control files root-owned and not writable by other users. Follow
 [signed delivery](delivery.md) to pin `public.pem` and run `sync` once,
 using `/opt/hybridscale-host/current/hybridscale`. Never install the private
@@ -71,11 +97,21 @@ only the previous writer's timer and wait for its service to finish. Pause
 the package schedule too. Check that no writer is active before recording
 ownership; the package marker does not replace the legacy guard.
 
+Use the enrolled name for the new marker. `set -C` prevents overwriting an
+existing marker; `>|` deliberately changes only the mode. If the run fails,
+keep scheduling paused and inspect the marker and mode before retrying.
+
 ```sh
-cd /etc/hybridscale
-printf '%s\n' east >owns-k3s-pod-peer
-printf '%s\n' apply >host-mode
-/opt/hybridscale-host/run
+(
+  set -eC
+  cd /etc/hybridscale
+  umask 077
+  node=$(cat host-node)
+  test -n "$node"
+  printf '%s\n' "$node" >owns-k3s-pod-peer
+  printf '%s\n' apply >|host-mode
+  /opt/hybridscale-host/run
+)
 ```
 
 Check fresh connections before enabling the package schedule. To reverse,

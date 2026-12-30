@@ -35,6 +35,27 @@ if a router reported an MTU of 1280 for a 1400-byte IP packet:
 }
 ```
 
+Save that JSON as `east-to-west.json` and repeat the diagnosis on `east`:
+
+```sh
+hybridscale boots --topology topology.json --node east --diagnose west \
+  --evidence east-to-west.json
+```
+
+Look for this entry in `report.findings`:
+
+```json
+{
+  "level": "drift",
+  "check": "mtu",
+  "message": "east -> west: 1400-byte IP packet exceeds path MTU 1280; reduce packet size or review the Pod interface MTU"
+}
+```
+
+Compare a fresh flow in the same direction with an IP packet no larger
+than 1280 bytes **including the IP header**. If smaller packets arrive,
+review the sending Pod's MTU. Measure `west` to `east` separately.
+
 The two names are required. Omit any unknown fields. Set `approved` and
 `policy_permits` only from the applicable control-plane authorization and
 policy decision. Compare `expected_source` (sending Pod IPv4) and

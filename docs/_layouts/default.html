@@ -1,42 +1,58 @@
+{% assign leaf = page.name | replace: '.md', '.html' %}
+{% if page.name == 'index.md' %}{% assign leaf = '' %}{% endif %}
+{% assign en_url = '/' | append: leaf %}
+{% assign zh_url = '/zh/' | append: leaf %}
+{% if page.lang == 'zh-Hans' %}
+  {% assign root = '/zh/' %}
+{% else %}
+  {% assign root = '/' %}
+{% endif %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ page.lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ page.title | escape }} · Hybridscale docs</title>
+  <title>{{ page.title | escape }} · Hybridscale {% if page.lang == 'zh-Hans' %}手册{% else %}docs{% endif %}</title>
+  <link rel="alternate" hreflang="en" href="{{ en_url | absolute_url }}">
+  <link rel="alternate" hreflang="zh-Hans" href="{{ zh_url | absolute_url }}">
   <link rel="stylesheet" href="{{ '/guide.css' | relative_url }}">
 </head>
 <body>
-  <a class="skip" href="#guide">Skip to content</a>
+  <a class="skip" href="#guide">{% if page.lang == 'zh-Hans' %}跳至正文{% else %}Skip to content{% endif %}</a>
   <header>
-    <a class="brand" href="{{ '/' | relative_url }}">
+    <a class="brand" href="{{ root | relative_url }}">
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <path d="M6 6v20m20-20v20M6 22l20-12" fill="none" stroke="currentColor" stroke-width="3"/>
         <circle cx="6" cy="6" r="4"/><circle cx="26" cy="26" r="4"/>
       </svg>
       Hybridscale
     </a>
-    <a class="topics" href="#topics">Guides ↓</a>
-    <a href="https://github.com/memeloop-online/hybridscale">GitHub ↗</a>
+    <a class="topics" href="#topics">{% if page.lang == 'zh-Hans' %}目录{% else %}Guides{% endif %} ↓</a>
+    {% if page.lang == 'zh-Hans' %}
+      <a class="language" href="{{ en_url | relative_url }}" lang="en" hreflang="en">English</a>
+    {% else %}
+      <a class="language" href="{{ zh_url | relative_url }}" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    {% endif %}
+    <a class="repo" href="https://github.com/memeloop-online/hybridscale">GitHub ↗</a>
   </header>
   <div class="frame">
-    <nav id="topics" aria-label="Documentation">
-      <a class="topics" href="#guide">Close guides ↑</a>
+    <nav id="topics" aria-label="{% if page.lang == 'zh-Hans' %}文档目录{% else %}Documentation{% endif %}">
+      <a class="topics" href="#guide">{% if page.lang == 'zh-Hans' %}收起目录{% else %}Close guides{% endif %} ↑</a>
       {% for group in site.navigation %}
         <div>
-          <strong>{{ group.section }}</strong>
+          <strong>{% if page.lang == 'zh-Hans' %}{{ group.section_zh }}{% else %}{{ group.section }}{% endif %}</strong>
           {% for item in group.pages %}
             {% assign file = item[0] | append: '.md' %}
-            {% assign url = item[0] | append: '.html' | prepend: '/' %}
-            {% if item[0] == 'index' %}{% assign url = '/' %}{% endif %}
-            <a href="{{ url | relative_url }}"{% if page.name == file %} aria-current="page"{% endif %}>{{ item[1] }}</a>
+            {% assign url = item[0] | append: '.html' | prepend: root %}
+            {% if item[0] == 'index' %}{% assign url = root %}{% endif %}
+            <a href="{{ url | relative_url }}"{% if page.name == file %} aria-current="page"{% endif %}>{% if page.lang == 'zh-Hans' %}{{ item[2] }}{% else %}{{ item[1] }}{% endif %}</a>
           {% endfor %}
         </div>
       {% endfor %}
     </nav>
     <main id="guide">
       {{ content }}
-      <footer><a href="https://github.com/memeloop-online/hybridscale/blob/main/docs/{{ page.name }}">View this page on GitHub ↗</a></footer>
+      <footer><a href="https://github.com/memeloop-online/hybridscale/blob/main/docs{{ root }}{{ page.name }}">{% if page.lang == 'zh-Hans' %}在 GitHub 上查看本页{% else %}View this page on GitHub{% endif %} ↗</a></footer>
     </main>
   </div>
 </body>

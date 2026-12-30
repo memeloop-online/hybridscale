@@ -7,20 +7,28 @@ defaults:
       path: ""
     values:
       layout: default
+      lang: en
+  - scope:
+      path: "zh"
+    values:
+      lang: zh-Hans
 navigation:
   - section: Start here
+    section_zh: 从这里开始
     pages:
-      - [index, First audit]
-      - [why-hybridscale, "Why Hybridscale?"]
+      - [index, First audit, 首次检查]
+      - [why-hybridscale, "Why Hybridscale?", 为什么开发 Hybridscale？]
   - section: Operate
+    section_zh: 部署与运维
     pages:
-      - [packaging, Install and upgrade]
-      - [delivery, Signed topology]
-      - [source-preservation, Source preservation]
-      - [route-lifecycle, Pod routes]
+      - [packaging, Install and upgrade, 安装与升级]
+      - [delivery, Signed topology, 签名拓扑分发]
+      - [source-preservation, Source preservation, 保留源地址]
+      - [route-lifecycle, Pod routes, Pod 路由]
   - section: Reference
+    section_zh: 参考手册
     pages:
-      - [audit, Audit reports]
-      - [diagnosis, Path diagnosis]
-      - [support, Support and recovery]
-      - [releasing, Release process]
+      - [audit, Audit reports, 审计报告]
+      - [diagnosis, Path diagnosis, 路径诊断]
+      - [support, Support and recovery, 支持与恢复]
+      - [releasing, Release process, 发布流程]

@@ -7,6 +7,32 @@ for static linking and run the archived binary's `--version` and offline
 Only `main` pushes upload the archive and its SHA-256 file for promotion.
 Promotion uses GitHub's built-in token and never builds or deploys anything.
 
+## Check a candidate before tagging
+
+For example, the [v1.0.1 release](https://github.com/memeloop-online/hybridscale/releases/tag/v1.0.1)
+came from run `52751522608`. To inspect a candidate in a fresh directory,
+substitute its run ID and version below. Use the checksum of the archive,
+not the extracted executable.
+
+```sh
+set -eu
+export GH_REPO=memeloop-online/hybridscale
+run_id=52751522608
+name=hybridscale-v1.0.1-linux-amd64
+attempt=$(gh run view "$run_id" --json attempt --jq .attempt)
+gh run download "$run_id" --name "$name-$attempt" --dir candidate
+(cd candidate && sha256sum -c "$name.tar.gz.sha256")
+```
+
+Expect `hybridscale-v1.0.1-linux-amd64.tar.gz: OK`. If the historical
+artifact has expired, the published release assets can still be inspected;
+they are not input for a new promotion. Stop on a mismatch.
+The CI smoke test checks `hybridscale 1.0.1` and the `west` Pod range
+`10.32.2.0/24` in Hat output for the synthetic east/west pair. Record
+[live acceptance and limits](support.md) separately from CI results.
+
+## Promote a new version
+
 1. Merge the reviewed version and lockfile changes. Use a GitHub milestone
    titled exactly `v0.1.0` for package version `0.1.0` (adjust both together).
 2. Choose the successful `main` push for that version. Use its **databaseId**
