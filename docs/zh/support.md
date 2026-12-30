@@ -10,15 +10,15 @@ Hybridscale 管理主机网络，不负责 Kubernetes 或 VPN 的生命周期。
 | 信任 | 每个集群独立的签名密钥和集群标识；传输时验证身份 | 两个独立的[单节点站点](https://github.com/memeloop-online/hybridscale/tree/v1.0.1/tests/isolation)验证接入、信任域不匹配、升级和离线运行。未测试跨站吞吐量。 |
 | 诊断 | 某一时刻的本机观测，可补充接收端和策略证据 | 参见[路径诊断](diagnosis.md)。主机端不需要 cluster-admin 权限或 Headscale 凭据。 |
 
-具体构建和实机覆盖范围以发布说明为准。新站点应先在每台主机上运行[审计](audit.md)。每次[交接规则写入权](source-preservation.md)前后，都要双向新建 TCP 和 UDP 连接，核对接收 Pod 看到的源地址，并测试一条无关的外部连接。保留上一版二进制和写入权配置，以便恢复。
+具体构建和实机覆盖范围以发布说明为准。新站点应先在每台主机上运行[审计](audit.md)。每次[交接规则写入权](source-preservation.md)前后，都要双向测试 TCP 和 UDP，核对接收端记录的源地址，并测试一条无关的外部连接。保留上一版二进制和写入权配置，以便恢复。
 
-## v1.0.1 在 Alpine 上验证了什么
+## v1.0.1 的 Alpine 实机验收结果
 
 除 CI 冒烟测试外，[实机验收记录](https://github.com/memeloop-online/hybridscale/issues/16#issuecomment-8221419597)还覆盖了在 Alpine x86_64 上安装原始发布包、通过 mTLS 获取签名包、验签同步、确认计划为空、启动和停止 OpenRC 审计服务，以及交接写入权。支持 JSON 的 `ip` 由 `iproute2-minimal` 提供。14 条带标签的规则和单独管理的原生 nftables 出站策略均保持不变。
 
 在八个混合版本节点之间，56 个方向分别通过 Pod IP、ClusterIP 和 Service DNS 进行 TCP、UDP 测试，交接后 336/336 次都保留了 Pod 源地址。交接前有一次 UDP 超时，在针对性复测和最终全量测试中均未重现。未测试冷重启或线速性能。
 
-## 示例：east 审计通过，但 west 看到的源地址不对
+## 示例：east 审计通过，但 west 接收端的源地址与预期不符
 
 在已安装[主机软件包](packaging.md)的 `east` 上运行：
 
@@ -28,9 +28,9 @@ bin=/opt/hybridscale-host/current/hybridscale
 "$bin" boots --topology /etc/hybridscale/verified.json --node east --diagnose west
 ```
 
-在 `west` 上交换两个节点名再运行。即使计划中的 `report.findings` 为空且 `transaction: null`，仍应分别用 Pod IP 和 Service 建立新连接，在接收端比较源地址。如果只有 Service 路径改变了源地址，先检查 Service 转发和地址伪装，再决定是否修改对端规则。观测不完整时（退出码 3），先恢复观测能力。
+在 `west` 上交换两个节点名再运行。即使计划中的 `report.findings` 为空且 `transaction: null`，仍应分别用 Pod IP 和 Service 建立新连接，在接收端比较源地址。如果只有 Service 路径改变了源地址，先检查 Service 转发和地址伪装，再决定是否修改对端规则。退出码为 3 时，先查看 `report.findings` 中级别为 `unknown` 的条目，重新执行失败的观测，再决定是否修改规则。
 
-## 变更失败怎么办
+## 变更失败后的恢复步骤
 
 * **刷新失败。** 保留最后一份已验签的本地存储。Boots 读取本地状态，不依赖发布端在线。检查时钟、证书链、签名密钥、集群标识、主机身份和清单。恢复分发后[同步新快照](delivery.md)。不要清除防重放历史。若怀疑信任链受损，暂停同步和 apply，先通过独立渠道重新建立信任，再接入主机。
 * **升级失败。** 暂停调度，等单次检查结束。切到审计模式，检查 `current` 和 `previous`。若 `previous` 指向预期版本，从[安装包目录](packaging.md)运行 `sh packaging/install.sh revert`。核对可执行文件版本，运行审计并重复流量测试。通过后再恢复预定的写入者和调度。

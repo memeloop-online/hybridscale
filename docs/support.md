@@ -18,7 +18,7 @@ both directions, the source seen by the receiving Pod, and an unrelated
 external connection before and after each [writer handoff](source-preservation.md).
 Keep the previous binary and ownership settings available.
 
-## What v1.0.1 verified on Alpine
+## Alpine host acceptance results for v1.0.1
 
 Beyond the CI smoke tests, the [live acceptance record](https://github.com/memeloop-online/hybridscale/issues/16#issuecomment-8221419597)
 covers installation of the original archive on Alpine x86_64, mTLS retrieval,
@@ -31,7 +31,7 @@ via Pod IP, ClusterIP and Service DNS over TCP and UDP (336/336 after handoff).
 One pre-handoff UDP timeout did not recur in the targeted retest or final
 matrix. This did not test cold reboot or line-rate performance.
 
-## Example: east passes audit but west sees the wrong source
+## Example: source address mismatch on west after a clean audit on east
 
 On `east`, using the [host package](packaging.md), run:
 
@@ -45,9 +45,10 @@ Repeat on `west` with the names reversed. Even with empty `report.findings`
 and `transaction: null` in the plan, compare fresh Pod IP and Service
 connections at the receiver. If only the Service path changes the source,
 inspect Service forwarding and masquerading before changing peer rules.
-If observations are incomplete (exit 3), restore visibility first.
+On exit 3, check the `unknown` entries in `report.findings` and repeat
+the failed observations before changing rules.
 
-## If a change fails
+## Recovery after a failed change
 
 * **Refresh failed.** Keep the last verified store. Boots reads this local
   state independently of the publisher. Check the clock, certificate chain,

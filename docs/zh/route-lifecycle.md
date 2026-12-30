@@ -1,6 +1,6 @@
 # 通告 Pod 子网
 
-请分别观察路由通告、授权、选路和转发。子网路由节点可以先通告前缀，再等待控制平面批准。同一前缀可能有多个路由节点获批，但只有一个被选中。即使暂时没有使用，授权也仍然有效。
+子网路由节点可以在控制平面批准前通告前缀。同一前缀即使只选中一个路由节点，其他获批节点的授权也仍然有效。实际转发情况需要在选中的路径上单独验证。
 
 ## 在通告主机上操作
 
@@ -37,7 +37,7 @@ hybridscale boots --topology topology.json --node west
 
 ## 示例：已通告，但对端尚无法确认选路
 
-假设 `east` 的 Pod CIDR 是 `10.32.1.0/24`。首次预览可能显示：
+本例中，`east` 的 Pod CIDR 为 `10.32.1.0/24`，尚未通告。首次预览返回：
 
 ```json
 {
@@ -53,7 +53,7 @@ hybridscale boots --topology topology.json --node west
 {"observer": "west", "peer": "east", "prefix": "10.32.1.0/24", "selected": null}
 ```
 
-这不能证明审批被拒绝。请核对控制平面是否已批准 `east` 通告该精确前缀，并查看 `west` 能看到的路由，然后再次观察。等 `selected` 为 `true` 后，[在 `west` 上审计转发状态](audit.md)，再向 `east` 上的 Pod 发起新连接。
+`selected: null` 表示选路结果未知，不代表审批被拒绝。请核对控制平面对 `east` 通告该精确前缀的审批记录和 `west` 上的可见路由，然后再次观察。等 `selected` 为 `true` 后，[在 `west` 上审计转发状态](audit.md)，再向 `east` 上的 Pod 发起新连接。
 
 ## 显式撤回通告
 

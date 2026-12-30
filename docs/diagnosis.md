@@ -1,7 +1,7 @@
-# Interpreting a diagnosis
+# Pod path diagnosis
 
-Run this on the sending host. It uses local observations, sends no probe
-packets and cannot be combined with `--apply` or `--plan`.
+On the sending host `east`, `--diagnose west` uses local observations
+without sending probe packets. It cannot be combined with `--apply` or `--plan`.
 
 ```sh
 hybridscale boots --topology topology.json --node east --diagnose west
@@ -18,8 +18,8 @@ the requested peer:
   `peer_relay`, `relay`, `offline` or `unknown`. An idle peer's home relay
   is not evidence of relayed traffic. A direct connection to a peer does not
   establish that it is the router handling this subnet.
-* `tunnel_mtu` and `bridge_mtu` are local link limits. The path can be
-  narrower. A timeout alone is not a measurement.
+* `tunnel_mtu` and `bridge_mtu` are local link limits. The path MTU can be
+  smaller than either value. A timeout alone does not identify the path MTU.
 
 ## Add measurements for one direction
 
@@ -42,7 +42,7 @@ hybridscale boots --topology topology.json --node east --diagnose west \
   --evidence east-to-west.json
 ```
 
-Look for this entry in `report.findings`:
+With these measurements, `report.findings` includes this entry:
 
 ```json
 {

@@ -1,12 +1,14 @@
 # Hybridscale
 
-地址为 `10.32.1.8` 的 SSH 跳板 Pod 连接到另一处机房。工作区看到的来源是 `10.32.1.8`，还是某台主机的地址？Hybridscale 帮你检查这条路径，并在跨节点通信时保留 Pod 的原始 IP。
+Hybridscale 用于在 Kubernetes 节点之间保留 Pod 的源 IP。节点之间通过 Tailscale 互联，集群继续使用原有的网络插件。
 
-[为什么开发 Hybridscale？](why-hybridscale.md) 从一次 SSH 连接讲起，介绍这个项目的由来。
+例如，主机出口的 `MASQUERADE` 规则会把匹配的 Pod 源地址替换成隧道接口地址。这样，同一主机上的多个 Pod 访问远端服务时，服务日志里记录的来源 IP 就相同。[跨机房源地址转换](why-hybridscale.md) 列出了具体规则和转换前后的报文地址。
 
-## 先在本地试一遍
+**Hat** 将运维人员批准的主机清单与 Kubernetes 分配的 Pod 网段合并为拓扑文件。**Boots** 在各台主机上检查路由和 NAT 规则。启用自动修复后，Boots 为获准互通的网段维护免除源地址转换的规则。
 
-解压 [Linux amd64 发行包](https://github.com/memeloop-online/hybridscale/releases/latest)，在解压目录里给 **Hat** 输入一份模拟的 Kubernetes 节点清单。这个例子可以离线运行，普通用户即可操作。
+## 离线生成拓扑
+
+解压 [Linux amd64 发行包](https://github.com/memeloop-online/hybridscale/releases/latest)，在解压目录中用以下模拟的 Kubernetes 节点清单运行 Hat。普通用户即可离线执行。
 
 ```sh
 ./hybridscale hat --policy examples/policy.json --inventory /dev/stdin <<'JSON'
@@ -24,7 +26,7 @@ JSON
 | `east` | `100.64.0.11` | `10.32.1.0/24` |
 | `west` | `100.64.0.12` | `10.32.2.0/24` |
 
-试着把输入里的 `west` 改成 `guest` 再运行一次。Hat 会提示 `NodeList is missing approved nodes`，意思是清单里少了一台已批准的主机。新出现的名字不能自动替代它。这个操作不会改变网络。
+如果将清单里的 `west` 改成 `guest`，命令会报错 `NodeList is missing approved nodes`，因为策略要求的 `west` 不在清单中。这条命令只将结果写入标准输出。
 
 ## 检查两台实际主机
 
@@ -62,7 +64,7 @@ hybridscale boots --topology topology.json --node east --diagnose west
 
 如果 `findings` 为空且 `transaction: null`，说明受检状态符合计划。否则，先[读懂审计报告](audit.md)，再确定由谁处理。读取失败和规则缺失是两种不同的情况。这两条命令仅做检查，不更改主机，也不发送测试报文。
 
-## 看看接收端实际收到了什么
+## 在接收端核对源 IP
 
 在隔离的测试命名空间中，准备两个带 Python 3.8 或更新版本的临时 Pod，允许它们通过 TCP 18080 通信。将下方的名称换成实际值。在第一个终端核实 Pod 所在节点，然后启动一个只接收一次连接的监听程序：
 
@@ -90,7 +92,7 @@ socket.create_connection((sys.argv[1], 18080), timeout=5).close()' "$dst"
 
 ## 下一步
 
-| 想做什么 | 阅读 |
+| 运维任务 | 相关章节 |
 | --- | --- |
 | 自动更新可信拓扑 | [发布和验证快照](delivery.md) |
 | 定时检查主机或升级程序 | [安装 Boots](packaging.md) |

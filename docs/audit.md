@@ -1,9 +1,9 @@
-# Understanding a host audit
+# Host audit checks and exit codes
 
 Hat joins Kubernetes node names to operator-approved Tailscale IPv4 addresses
 and reads the IPv4 Pod CIDR assigned to each node. It ignores nodes outside the
-policy. The policy is a trust boundary; Hat does not derive authorization from
-node labels. A partial inventory, missing approved member or overlapping Pod
+policy. Only the policy authorizes nodes; Kubernetes labels do not.
+A partial inventory, missing approved member or overlapping Pod
 network is an error. Replace the previous snapshot only after Hat succeeds.
 
 Boots reads the following observations:
@@ -24,8 +24,8 @@ Boots reads the following observations:
 Set `--bridge` and `--tunnel` to override `cni0` and `tailscale0`. The audit
 only observes the selected iptables backend, not arbitrary jumps, additional
 nftables chains or other packet-processing programs. It does not validate
-Headscale grants, network policy or end-to-end delivery. A green report means
-the checked observations match this specific layout.
+Headscale grants, network policy or end-to-end delivery. Exit code 0 means
+the observed state matches the layout above.
 
 | Exit | Meaning |
 | --- | --- |
@@ -40,7 +40,7 @@ report. Treat topology and reports as private infrastructure records.
 
 ## Example: the NAT table could not be read
 
-Suppose `topology.json` contains just `east` (`10.32.1.0/24`) and `west`
+In this example, `topology.json` contains only `east` (`10.32.1.0/24`) and `west`
 (`10.32.2.0/24`). Run a read-only audit on `east`:
 
 ```sh

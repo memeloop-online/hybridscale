@@ -1,13 +1,19 @@
 # Hybridscale
 
-An SSH jump Pod at `10.32.1.8` connects to another site. Does the
-workspace see `10.32.1.8` or the address of a node? Hybridscale helps
-you check the path and keep the original Pod IP visible.
+Hybridscale maintains source IP addresses for traffic between Kubernetes
+Pods on different hosts connected by Tailscale. It runs alongside the
+existing network plugin and VPN.
 
-[Why Hybridscale?](why-hybridscale.md) follows an SSH connection through
-the network that led to the project.
+For example, an outbound `MASQUERADE` rule can replace a Pod's address
+with the host's tunnel address. The destination's access log then lists
+the same IP for every Pod on that host. [Source NAT across sites](why-hybridscale.md)
+shows the rules and packet addresses before and after the change.
 
-## Try it offline
+**Hat** combines an approved host list with the Pod subnets assigned by
+Kubernetes. **Boots** runs on each host to check the routes and NAT rules.
+Once enabled for repairs, it maintains exceptions for approved subnet pairs.
+
+## Generate a topology offline
 
 Unpack the [Linux amd64 release](https://github.com/memeloop-online/hybridscale/releases/latest).
 In the extracted directory, give **Hat** a mock Kubernetes inventory.
@@ -29,9 +35,9 @@ Look for these two entries in the `nodes` array:
 | `east` | `100.64.0.11` | `10.32.1.0/24` |
 | `west` | `100.64.0.12` | `10.32.2.0/24` |
 
-Try changing `west` to `guest` in the input. Hat reports
-`NodeList is missing approved nodes`: the new name cannot replace an
-approved host. Your network stays unchanged.
+Replacing `west` with `guest` in the inventory produces
+`NodeList is missing approved nodes`. The policy still requires `west`.
+This command only writes the result to standard output.
 
 ## Audit two real hosts
 
@@ -82,7 +88,7 @@ matches the plan. If there are findings, [read the audit](audit.md) before
 deciding who should fix them. A missing observation is different from a
 missing rule. Neither command changes the host or sends a test packet.
 
-## Check the receiving end
+## Verify the source IP at the destination
 
 Use two disposable test Pods with Python 3.8+ in an isolated namespace
 that allows TCP 18080 between them. Replace the names below. Check the

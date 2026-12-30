@@ -1,6 +1,6 @@
-# 读懂主机审计报告
+# 主机审计检查项与退出码
 
-Hat 将 Kubernetes 节点名称与运维人员批准的 Tailscale IPv4 地址匹配，并读取分配给各节点的 IPv4 Pod CIDR。它忽略策略之外的节点。策略划定了信任边界，Hat 不会根据节点标签推断授权。如果清单不完整、缺少已批准的成员，或 Pod 网段相互重叠，Hat 会报错。只有 Hat 成功后才能替换上一份快照。
+Hat 将 Kubernetes 节点名称与运维人员批准的 Tailscale IPv4 地址匹配，并读取分配给各节点的 IPv4 Pod CIDR。节点授权只取决于策略，与 Kubernetes 标签无关。策略之外的节点不纳入拓扑。清单不完整、缺少已批准的成员或 Pod 网段相互重叠时，Hat 会报错。只有 Hat 成功后才能替换上一份快照。
 
 Boots 检查以下信息：
 
@@ -21,7 +21,7 @@ Boots 检查以下信息：
 
 ## 示例：无法读取 NAT 表
 
-假设 `topology.json` 中只有 `east`（`10.32.1.0/24`）和 `west`（`10.32.2.0/24`）。在 `east` 上执行只读审计：
+本例的 `topology.json` 只包含 `east`（`10.32.1.0/24`）和 `west`（`10.32.2.0/24`）。在 `east` 上执行只读审计：
 
 ```sh
 hybridscale boots --topology topology.json --node east

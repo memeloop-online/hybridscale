@@ -17,7 +17,7 @@ navigation:
     section_zh: 从这里开始
     pages:
       - [index, First audit, 首次检查]
-      - [why-hybridscale, "Why Hybridscale?", 为什么开发 Hybridscale？]
+      - [why-hybridscale, Source NAT across sites, 跨机房源地址转换]
   - section: Operate
     section_zh: 部署与运维
     pages:

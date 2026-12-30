@@ -1,9 +1,8 @@
 # Advertise a Pod subnet
 
-Treat advertisement, authorization, selection and forwarding as different
-observations. A subnet router can announce a prefix before the control plane
-approves it. Multiple routers may have approval while only one is selected.
-An idle approval is still an approval.
+A subnet router can advertise a prefix before the control plane approves it.
+Several routers can retain approval for the same prefix even when only one
+is selected. Verify forwarding on the selected path separately.
 
 ## On the advertising host
 
@@ -61,7 +60,8 @@ separately.
 
 ## Example: advertised but selection is still unknown
 
-Suppose `east` has Pod CIDR `10.32.1.0/24`. Its first preview might show:
+In this example, `east` has Pod CIDR `10.32.1.0/24` and has not yet
+advertised it. The first preview returns:
 
 ```json
 {
@@ -79,7 +79,7 @@ on `west` can still return:
 {"observer": "west", "peer": "east", "prefix": "10.32.1.0/24", "selected": null}
 ```
 
-This does not prove that approval was denied. Check approval for that exact
+`selected: null` indicates unknown selection, not denied approval. Check approval for that exact
 prefix on `east` and the route visible to `west`, then repeat the observation.
 Once `selected` is `true`, [audit forwarding on `west`](audit.md) and try a
 fresh connection to a Pod on `east`.

@@ -4,8 +4,9 @@ CI checks formatting, Clippy and tests on pull requests and pushes to `main`.
 Both build the Linux amd64 archive for `x86_64-unknown-linux-musl`, check
 for static linking and run the archived binary's `--version` and offline
 `hat` command as a non-root user on clean Alpine and Ubuntu images.
-Only `main` pushes upload the archive and its SHA-256 file for promotion.
-Promotion uses GitHub's built-in token and never builds or deploys anything.
+Only CI runs triggered by pushes to `main` upload the archive and its SHA-256
+file. The release workflow uses GitHub's built-in token to publish those two
+files without rebuilding the binary or deploying it to hosts.
 
 ## Check a candidate before tagging
 
