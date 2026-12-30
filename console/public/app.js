@@ -12,6 +12,17 @@ try {
 const t = (en, zh) => language === 'zh' ? zh : en;
 const missing = () => t('Not collected', '未采集');
 const show = value => text(value) ? value : missing();
+const versionLabel = report => report ? show(report.version) : t('Awaiting report', '等待上报');
+const modeLabel = mode => mode === 'apply' ? t('Apply', '自动应用')
+  : mode === 'audit' ? t('Audit', '仅审计') : show(mode);
+function transport(kind) {
+  switch (kind) {
+    case 'direct': return t('Direct', '直连');
+    case 'peer_relay': return t('Peer relay', '节点中继');
+    case 'relay': return t('Relay', '中继');
+    default: return show(kind);
+  }
+}
 const date = value => timestamp(value)
   ? new Date(value * 1000).toLocaleString(t('en-GB', 'zh-CN'), {hour12: false})
   : missing();
@@ -131,7 +142,7 @@ function overview() {
     div('metrics',
       metric(t('Hosts', '主机数量'), data.nodes.length),
       metric(t('Reports received', '已收到报告'), `${reports.length} / ${data.nodes.length}`),
-      metric(t('Reported versions', '上报版本数'), versions.size || missing()),
+      metric(t('Host versions', '主机版本'), [...versions].join(', ') || versionLabel()),
       metric(t('Console version', '控制台版本'), show(data.version))),
     div('snapshot',
       el('span', '', t('Published · ', '拓扑发布 · '), date(data.issued_at)),
@@ -148,8 +159,8 @@ function details(node) {
     el('dl', 'facts',
       fact(t('Tailnet IP', 'Tailnet 地址'), mono(node.tailnet_ip)),
       fact(t('Pod subnet', 'Pod 网段'), mono(node.pod_cidr)),
-      fact(t('Version', '版本'), show(report?.version)),
-      fact(t('Mode', '运行模式'), show(report?.mode)),
+      fact(t('Version', '版本'), versionLabel(report)),
+      fact(t('Mode', '运行模式'), modeLabel(report?.mode)),
       fact(t('Report received', '报告接收时间'), reportTime(report)),
       fact(t('Synced snapshot', '已同步快照时间'), date(report?.snapshot_at)),
       fact(t('Last apply', '上次应用时间'), date(report?.last_apply_at)),
@@ -200,9 +211,9 @@ function hostsView() {
     const name = button(n.name, 'link', () => choose(n, true));
     const report = n.report;
     const row = el('tr', 'selectable',
-      cell(name, small(show(report?.mode)), report ? small(relative(report.received_at)) : null),
+      cell(name, small(modeLabel(report?.mode)), report ? small(relative(report.received_at)) : null),
       cell(mono(n.tailnet_ip), mono(n.pod_cidr)),
-      cell(show(report?.version)),
+      cell(versionLabel(report)),
       cell(snapshot(report), small(date(report?.snapshot_at))),
       cell(badge(...ruleState(n)), report && reportWarning(report) ? small(reportWarning(report)) : null,
         report?.last_apply_ok === false
@@ -231,7 +242,7 @@ function hostsView() {
   return div('split', div('panel',
     div('toolbar', el('h2', '', t('Host topology', '主机拓扑')), search),
     muted(t('Report ages refer to receipt time. Snapshot dates refer to publication, not the time sync ran.',
-      '报告年龄按接收时间计算。快照时间是拓扑发布时间，不是同步任务执行时间。')), list), panel);
+      '主机名下方显示上次收到报告的时间。快照时间取自拓扑发布时间。')), list), panel);
 }
 
 function pathsView() {
@@ -270,15 +281,15 @@ function pathsView() {
         direction = id;
         active = b;
         b.setAttribute('aria-pressed', 'true');
-        panel.replaceChildren(el('h2', '', `${from} → ${to}`), el('dl', 'path-details',
+        panel.replaceChildren(el('h2', '', t(`${from} to ${to}`, `${from} 至 ${to}`)), el('dl', 'path-details',
           fact(t('Tailnet presence', 'Tailnet 在线状态'), online),
           fact(t('Reachability', '探测可达性'), state), fact('RTT', latency),
-          fact(t('Packet loss', '丢包率'), loss), fact(t('Transport', '传输方式'), show(p?.transport)),
+          fact(t('Packet loss', '丢包率'), loss), fact(t('Transport', '传输方式'), transport(p?.transport)),
           fact(t('Measured at', '采集时间'), div('', date(p?.at), timestamp(p?.at) ? small(relative(p.at)) : null))));
       }
       const b = button(p ? `${latency} · ${loss}` : missing(), tone, choose);
-      if (p) b.append(el('span', '', `${online} · ${show(p.transport)}`), el('span', '', relative(p.at)));
-      b.setAttribute('aria-label', `${from} → ${to}: RTT ${latency}, ${t('loss', '丢包')} ${loss}, ${online}, ${state}, ${date(p?.at)}`);
+      if (p) b.append(el('span', '', `${online} · ${transport(p.transport)}`), el('span', '', relative(p.at)));
+      b.setAttribute('aria-label', `${t(`${from} to ${to}`, `${from} 至 ${to}`)}: RTT ${latency}, ${t('loss', '丢包')} ${loss}, ${online}, ${transport(p?.transport)}, ${state}, ${date(p?.at)}`);
       b.setAttribute('aria-pressed', 'false');
       if (!initial || id === direction || (!initial.measured && initial.id !== direction && p)) {
         initial = {id, measured: Boolean(p), choose};
@@ -289,10 +300,10 @@ function pathsView() {
   }
   initial?.choose();
   const intro = div('pad stack', el('h2', '', t('Tailnet path matrix', 'Tailnet 路径矩阵')),
-    muted(t('Row → column: RTT · packet loss, presence · transport, sample age. Tailnet presence does not verify application connectivity.',
-      '行 → 列：往返时延（RTT）· 丢包率、在线状态 · 传输方式、采集时间距今。Tailnet 在线不代表业务连通。')));
+    muted(t('Rows are sources and columns are destinations. Select a cell for path details.',
+      '每行是源主机，每列是目标主机。选择单元格查看路径详情。')));
   return div('stack', initial ? panel : null, div('panel', intro,
-    initial ? table([t('From ↓ / To →', '源 ↓ / 目标 →'), ...names], rows, 'matrix')
+    initial ? table([t('Source', '源主机'), ...names], rows, 'matrix')
       : empty(t('At least two hosts are needed for a path.', '至少需要两台主机才能显示路径。'))));
 }
 
@@ -418,7 +429,7 @@ function upgradesView() {
       else assignments.delete(name);
       update();
     });
-    rows.push(el('tr', '', cell(el('strong', '', name)), cell(show(report?.version)),
+    rows.push(el('tr', '', cell(el('strong', '', name)), cell(hosts.has(name) ? versionLabel(report) : missing()),
       cell(reportTime(report)), cell(input), status));
   }
   version.addEventListener('input', () => { target = version.value; update(); });
@@ -545,6 +556,8 @@ $('language').addEventListener('click', () => {
 $('refresh').addEventListener('click', refresh);
 window.addEventListener('hashchange', render);
 setInterval(() => {
+  if (!document.hidden && page() === 'hosts' && !document.activeElement.matches('input')
+      && (error === 503 || data?.nodes.some(node => !node.report))) refresh();
   for (const clock of document.querySelectorAll('time[datetime]')) {
     clock.textContent = age(Date.parse(clock.dateTime) / 1000);
   }
