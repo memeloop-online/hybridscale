@@ -1,0 +1,26 @@
+title: Hybridscale
+baseurl: /hybridscale
+plugins:
+  - jekyll-relative-links
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+navigation:
+  - section: Start here
+    pages:
+      - [index, First audit]
+      - [why-hybridscale, "Why Hybridscale?"]
+  - section: Operate
+    pages:
+      - [packaging, Install and upgrade]
+      - [delivery, Signed topology]
+      - [source-preservation, Source preservation]
+      - [route-lifecycle, Pod routes]
+  - section: Reference
+    pages:
+      - [audit, Audit reports]
+      - [diagnosis, Path diagnosis]
+      - [support, Support and recovery]
+      - [releasing, Release process]
