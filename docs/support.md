@@ -6,10 +6,10 @@ writer. A Kubernetes Node announcement alone never enrolls a host.
 
 | Surface | Supported path | Evidence and limits |
 | --- | --- | --- |
-| Hosts | Linux amd64, glibc, IPv4 | Debian systemd and OpenRC guests in CI. Live upgrades on systemd. OpenRC scheduling after boot is operator-managed. |
+| Hosts | Linux amd64, glibc or musl, IPv4 | CI runs the release binary on Alpine and Ubuntu and tests the systemd and OpenRC service lifecycle on Debian. Live upgrades on systemd. OpenRC scheduling after boot is operator-managed. |
 | Routing | Independent Tailscale daemon, approved subnet routes, local CNI bridge | K3s and Headscale lab. A selected route is not proof of delivery. No K3s VPN provider is required. |
 | Rules | One iptables frontend per host, matching restore command | Kernel tests for nft and legacy separately. Not a native nftables manager. Only tagged peer exceptions are reconciled. |
-| Trust | Per-cluster signing key and cluster ID; authenticated delivery | Two independent [single-node sites](https://github.com/memeloop-online/hybridscale/tree/v1.0.0/tests/isolation) check enrollment, wrong trust domains, upgrade and offline use. This is not a cross-site throughput test. |
+| Trust | Per-cluster signing key and cluster ID; authenticated delivery | Two independent [single-node sites](https://github.com/memeloop-online/hybridscale/tree/v1.0.1/tests/isolation) check enrollment, wrong trust domains, upgrade and offline use. This is not a cross-site throughput test. |
 | Diagnostics | Point-in-time local observations, optional receiver and policy evidence | See [diagnosis](diagnosis.md). No host agent needs cluster-admin or Headscale credentials. |
 
 Check the release notes for exact builds and live coverage. For a new site,

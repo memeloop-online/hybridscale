@@ -27,19 +27,18 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends podman
           fi
-      - name: Build the candidate and stage a release-format archive
+      - name: Package Linux amd64
+        id: package
+        run: bash .github/package-linux-amd64.sh
+      - name: Stage the candidate
+        env:
+          ARCHIVE: ${{ steps.package.outputs.name }}.tar.gz
         run: |
-          cargo build --locked --release --bin hybridscale
-          version=$(cargo metadata --locked --no-deps --format-version 1 |
-            jq -er '.packages[] | select(.name == "hybridscale") | .version')
           stage=$(mktemp -d)
-          cp tests/packaging.sh "$stage/"
-          archive="hybridscale-v${version}-linux-amd64.tar.gz"
-          tar -czf "$stage/$archive" packaging docs README.md ROADMAP.md examples -C target/release hybridscale
-          tar -xzf "$stage/$archive" -C "$stage" packaging
-          (cd "$stage" && sha256sum "$archive" > "$archive.sha256")
+          cp tests/packaging.sh "$ARCHIVE" "$ARCHIVE.sha256" "$stage/"
+          tar -xzf "$ARCHIVE" -C "$stage" packaging
           echo "STAGE=$stage" >> "$GITHUB_ENV"
-          echo "VERSION=v$version" >> "$GITHUB_ENV"
+          echo "VERSION=${{ steps.package.outputs.version }}" >> "$GITHUB_ENV"
       - name: Exercise installation, service startup, upgrade, revert and removal
         run: |
           echo "Testing $GITHUB_SHA on ${{ matrix.init }}"

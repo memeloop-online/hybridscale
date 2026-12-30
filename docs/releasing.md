@@ -1,7 +1,10 @@
 # Releasing Hybridscale
 
 CI checks formatting, Clippy and tests on pull requests and pushes to `main`.
-Only `main` builds the Linux amd64 release archive and its SHA-256 file.
+Both build the Linux amd64 archive for `x86_64-unknown-linux-musl`, check
+for static linking and run the archived binary's `--version` and offline
+`hat` command as a non-root user on clean Alpine and Ubuntu images.
+Only `main` pushes upload the archive and its SHA-256 file for promotion.
 Promotion uses GitHub's built-in token and never builds or deploys anything.
 
 1. Merge the reviewed version and lockfile changes. Use a GitHub milestone

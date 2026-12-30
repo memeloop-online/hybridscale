@@ -9,15 +9,21 @@ archive and checksum for installation.
 
 ## Install and enroll
 
-Use Linux amd64 with a compatible runtime for the release binary, POSIX `sh`,
+The Linux amd64 archive contains one static musl binary for both glibc and
+musl hosts. Alpine does not need a glibc compatibility layer.
+
+The installer needs POSIX `sh`,
 `tar` with gzip support, `sha256sum`, `cmp`, `install`, `mktemp`, `readlink`
-and `mv -T`. OpenRC also needs `timeout`. Boots uses `ip`, `tailscale` and
-IPv4 `iptables`. For apply, pair `iptables-restore` with the same backend
+and `mv -T`. OpenRC also needs `timeout`. On Alpine, install `coreutils`
+and `iproute2` with `apk add coreutils iproute2`. Boots needs the full
+iproute2 `ip`, not the BusyBox applet. Check that
+`ip -j -4 route show table all` returns JSON. Boots also uses `tailscale`
+and IPv4 `iptables`. For apply, pair `iptables-restore` with the same backend
 (`nft` or `legacy`) as `iptables` on each host. Do not change the host's
 selected backend during installation.
 
-Stage `hybridscale-v1.0.0-linux-amd64.tar.gz` and its `.tar.gz.sha256`
-companion from [v1.0.0](https://github.com/memeloop-online/hybridscale/releases/tag/v1.0.0)
+Stage `hybridscale-v1.0.1-linux-amd64.tar.gz` and its `.tar.gz.sha256`
+companion from [v1.0.1](https://github.com/memeloop-online/hybridscale/releases/tag/v1.0.1)
 in `/srv/releases`.
 The installer compares the copied archive to the exact release checksum line
 before extracting `hybridscale`. This detects corruption, not substitution
@@ -25,8 +31,8 @@ of both files. Authenticate the source of the checksum independently.
 
 ```sh
 # Choose systemd (default) OR openrc.
-INIT=systemd sh packaging/install.sh install v1.0.0 /srv/releases
-# INIT=openrc sh packaging/install.sh install v1.0.0 /srv/releases
+INIT=systemd sh packaging/install.sh install v1.0.1 /srv/releases
+# INIT=openrc sh packaging/install.sh install v1.0.1 /srv/releases
 
 cd /etc/hybridscale
 umask 077
@@ -81,13 +87,13 @@ place, restore the pilot writer's timer and verify traffic. Leave rules intact.
 
 Run one operation at a time. Pause the host schedule and drain active checks;
 keep sync running. Set audit mode before switching. This example upgrades an
-existing **v0.6.0** installation to **v1.0.0** using the staged archive above.
-Run it from the extracted v1.0.0 directory. For a revert, substitute
+existing **v0.6.0** installation to **v1.0.1** using the staged archive above.
+Run it from the extracted v1.0.1 directory. For a revert, substitute
 `sh packaging/install.sh revert` for the upgrade command.
 
 ```sh
 printf '%s\n' audit >/etc/hybridscale/host-mode
-sh packaging/install.sh upgrade v1.0.0 /srv/releases
+sh packaging/install.sh upgrade v1.0.1 /srv/releases
 bin=/opt/hybridscale-host/current/hybridscale
 "$bin" --version
 "$bin" boots --node "$(cat /etc/hybridscale/host-node)" \
@@ -115,7 +121,7 @@ Configuration, keys, the verified store and working rules remain in place.
 
 Use a fresh absolute `DESTDIR` for each init system and export it for every
 operation. For example, `DESTDIR=$(mktemp -d); export DESTDIR` followed by
-`INIT=openrc sh packaging/install.sh install v1.0.0 /path/to/fixtures`.
+`INIT=openrc sh packaging/install.sh install v1.0.1 /path/to/fixtures`.
 Inspect `"$DESTDIR/opt/hybridscale-host/current"` and stage configuration
 below `"$DESTDIR/etc/hybridscale"`. For argument checks use a synthetic
 binary that records its arguments. `DESTDIR` redirects files, **not** kernel
