@@ -2,7 +2,8 @@
 
 The host runs one offline `boots` check at a time. Installation never starts
 services, changes networking, fetches a release or edits a GitOps template.
-Use one host manager at a time. Run the commands below as root on the host,
+Use either systemd or OpenRC to schedule Boots on a host, not both.
+Run the commands below as root on the host,
 from the reviewed source tree or a verified, extracted release archive.
 Both include `packaging/`, `docs/` and `README.md`. Keep the original
 archive and checksum for installation.
@@ -114,7 +115,8 @@ keep scheduling paused and inspect the marker and mode before retrying.
 )
 ```
 
-Check fresh connections before enabling the package schedule. To reverse,
+Before enabling the package schedule, open fresh connections in both
+directions and verify the Pod source address at each receiver. To reverse,
 disable that schedule, drain the package service, write `audit` to `host-mode`
 and remove **only** `owns-k3s-pod-peer`. Keep sync and the legacy guard in
 place, restore the pilot writer's timer and verify traffic. Leave rules intact.

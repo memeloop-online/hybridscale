@@ -1,8 +1,8 @@
 # Signed topology delivery
 
-Keep three roles separate. The publisher reads a fresh NodeList and signs
-the result. A transport distributes the signed JSON, not the raw inventory.
-Each host verifies the bundle and owns a local store. Neither Kubernetes
+The publisher signs the topology generated from a fresh NodeList.
+The transport distributes only the signed JSON, not the raw inventory.
+Each host verifies the bundle and stores the topology locally. Neither Kubernetes
 credentials nor the signing key belong on those hosts.
 
 ## Publish
@@ -56,8 +56,8 @@ seconds, not values to reuse):
 Repeat on `west` with **both** `--node` arguments set to `west`. Repeating
 `sync` on either host with the same still-valid bundle returns `changed: false`.
 For a matching host the plan has one peer, empty `report.findings` and
-`transaction: null`. If sync fails, the `&&` skips the plan: check the
-[refresh failure steps](support.md) before treating an old audit as current.
+`transaction: null`. If sync fails, `&&` skips the plan. Follow the
+[refresh failure steps](support.md), then rerun both commands.
 
 `sync` verifies the signed bytes, cluster, freshness and local tailnet
 identity. It rejects older snapshots and conflicting content with the same
@@ -65,8 +65,9 @@ timestamp. The timestamp and topology are installed together by renaming a
 flushed file. Reinstalling an identical current snapshot is a no-op.
 
 Enable periodic refresh separately from the host's audit or reconciliation
-timer. Boots trusts the **installed local file**; never give the downloader
-write access to that store. A first installation needs one successful sync.
+timer. Boots reads the **installed local file** without rechecking the signature.
+Never give the downloader write access to that store. A first installation
+needs one successful sync.
 An unavailable publisher or expired download leaves the last good topology in
 service, including after a restart. Expiration limits new installations, not
 the lifetime of existing network rules. Alert on refresh failures and the

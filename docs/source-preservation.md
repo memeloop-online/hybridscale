@@ -5,9 +5,10 @@ IPv4 `nat` table's `POSTROUTING` chain. Reserve this exact comment for one
 cluster and one writer per host. A private subchain with `RETURN` would
 resume processing in the parent chain and could still masquerade the packet.
 
-For each approved remote Pod CIDR, the sending host exempts forwarded traffic
-out of the tunnel. The receiving host exempts the reverse match out of the
-local bridge. Marked service traffic still reaches kube-proxy's masquerade
+Both hosts match the same source and destination subnets for a given flow.
+The output interface is `tailscale0` on the sending host and `cni0` on the
+receiving host. A new connection in the reverse direction swaps the subnets.
+Marked service traffic still reaches kube-proxy's masquerade
 path. Existing egress rules remain the responsibility of their current owner.
 Boots does not change Tailscale preferences, grants, routes or CNI settings.
 
@@ -43,17 +44,41 @@ Boots does not change Tailscale preferences, grants, routes or CNI settings.
    a failed readback requires a fresh inspection, not a full-table restore.
    The built-in policy must be `ACCEPT`. Use matching iptables and restore
    backends. Resolve unsupported rules and peer withdrawals with the current
-   owner: Boots refuses to prune exceptions missing from a snapshot. A repair
+   owner: a tagged rule outside the approved set blocks repair. A repair
    rebuilds only the managed set, resetting its counters. Clean runs do not
    write anything.
 5. Repeat the preview and traffic checks. Periodic runs can use the same
    command from a host timer. Set a service timeout for local tools and keep
    management connectivity independent of Kubernetes.
 
+## Rule order on east
+
+Run `iptables -w 5 -t nat -S POSTROUTING` on `east`. This example shows
+the two exceptions for `west` followed by an existing egress rule:
+
+```text
+-P POSTROUTING ACCEPT
+-A POSTROUTING -s 10.32.1.0/24 -d 10.32.2.0/24 -o tailscale0 -m mark ! --mark 0x4000/0x4000 -m comment --comment k3s-pod-peer -j RETURN
+-A POSTROUTING -s 10.32.2.0/24 -d 10.32.1.0/24 -o cni0 -m mark ! --mark 0x4000/0x4000 -m comment --comment k3s-pod-peer -j RETURN
+-A POSTROUTING -s 10.32.0.0/16 -o tailscale0 -j MASQUERADE
+```
+
+For a packet from `10.32.1.7` to `10.32.2.8` without the `0x4000` mark
+bit, the first `RETURN` ends processing in this chain before `MASQUERADE`
+can rewrite the source. Moving that `MASQUERADE` above the first `RETURN`
+produces a `late (after MASQUERADE)` finding. The second `RETURN` covers
+traffic from `west` leaving through `cni0`. On `west`, the two `/24`
+subnets trade places in both exceptions.
+
+Only a `MASQUERADE` rule that can match the same traffic needs to follow
+the corresponding `RETURN`. A rule matching only
+`-m mark --mark 0x4000/0x4000` can precede both exceptions because they
+exclude those packets. Boots manages only the tagged rules, not `MASQUERADE`.
+
 ## Example: one missing tunnel exception
 
-Suppose the preview in step 3 on `east` shows just this entry in
-`report.findings`:
+With only the first `RETURN` missing, the preview on `east` reports this
+entry in `report.findings`:
 
 ```json
 {
@@ -63,10 +88,9 @@ Suppose the preview in step 3 on `east` shows just this entry in
 }
 ```
 
-Check `transaction` for both directions. On `east`, traffic from
-`10.32.1.0/24` to `west` leaves via `tailscale0`; traffic from
-`10.32.2.0/24` to `east` leaves via `cni0`. The plan can delete and
-reinsert the existing bridge exception to restore the pair in order.
+The `transaction` deletes the existing bridge exception, then inserts the
+bridge rule followed by the tunnel rule at position 1 each time. The tunnel
+rule therefore appears first in the resulting chain.
 Confirm the interfaces and ownership before step 4. After repair, repeat
 the preview and look for:
 
@@ -75,7 +99,7 @@ the preview and look for:
 ```
 
 For a fresh direct connection from Pod `10.32.1.7` to Pod `10.32.2.8`,
-the receiving socket should see `10.32.1.7`. If it sees another address,
+the peer address at the receiving socket should be `10.32.1.7`. If it differs,
 [record the two addresses for diagnosis](diagnosis.md).
 
 ## Return ownership

@@ -1,6 +1,6 @@
 # 发布 Hybridscale
 
-提交拉取请求或推送到 `main` 时，CI 都会检查格式、运行 Clippy 和测试。两种情况下都会为 `x86_64-unknown-linux-musl` 构建 Linux amd64 压缩包，检查静态链接，并在干净的 Alpine 和 Ubuntu 镜像中以非 root 用户运行包内二进制的 `--version` 和离线 `hat` 命令。只有推送到 `main` 触发的工作流才会上传压缩包和 SHA-256 校验文件，供正式发布使用。发布工作流使用 GitHub 内置令牌，不重新构建，也不部署。
+提交拉取请求或推送到 `main` 时，CI 都会检查格式、运行 Clippy 和测试。两种情况下都会为 `x86_64-unknown-linux-musl` 构建 Linux amd64 压缩包，检查静态链接，并在干净的 Alpine 和 Ubuntu 镜像中以非 root 用户运行包内二进制的 `--version` 和离线 `hat` 命令。只有推送到 `main` 触发的 CI 才会上传压缩包和 SHA-256 校验文件。发布工作流使用 GitHub 内置令牌原样发布这两个文件，不重新构建二进制，也不向主机部署。
 
 ## 打标签前检查候选包
 
