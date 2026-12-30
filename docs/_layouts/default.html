@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} · Hybridscale docs</title>
+  <link rel="stylesheet" href="{{ '/guide.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#guide">Skip to content</a>
+  <header>
+    <a class="brand" href="{{ '/' | relative_url }}">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 6v20m20-20v20M6 22l20-12" fill="none" stroke="currentColor" stroke-width="3"/>
+        <circle cx="6" cy="6" r="4"/><circle cx="26" cy="26" r="4"/>
+      </svg>
+      Hybridscale
+    </a>
+    <a class="topics" href="#topics">Guides ↓</a>
+    <a href="https://github.com/memeloop-online/hybridscale">GitHub ↗</a>
+  </header>
+  <div class="frame">
+    <nav id="topics" aria-label="Documentation">
+      <a class="topics" href="#guide">Close guides ↑</a>
+      {% for group in site.navigation %}
+        <div>
+          <strong>{{ group.section }}</strong>
+          {% for item in group.pages %}
+            {% assign file = item[0] | append: '.md' %}
+            {% assign url = item[0] | append: '.html' | prepend: '/' %}
+            {% if item[0] == 'index' %}{% assign url = '/' %}{% endif %}
+            <a href="{{ url | relative_url }}"{% if page.name == file %} aria-current="page"{% endif %}>{{ item[1] }}</a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </nav>
+    <main id="guide">
+      {{ content }}
+      <footer><a href="https://github.com/memeloop-online/hybridscale/blob/main/docs/{{ page.name }}">View this page on GitHub ↗</a></footer>
+    </main>
+  </div>
+</body>
+</html>

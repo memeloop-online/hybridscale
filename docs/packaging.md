@@ -16,16 +16,17 @@ IPv4 `iptables`. For apply, pair `iptables-restore` with the same backend
 (`nft` or `legacy`) as `iptables` on each host. Do not change the host's
 selected backend during installation.
 
-Stage `hybridscale-v0.6.0-linux-amd64.tar.gz` and its `.tar.gz.sha256`
-companion from the same [trusted release](releasing.md) in `/srv/releases`.
+Stage `hybridscale-v1.0.0-linux-amd64.tar.gz` and its `.tar.gz.sha256`
+companion from [v1.0.0](https://github.com/memeloop-online/hybridscale/releases/tag/v1.0.0)
+in `/srv/releases`.
 The installer compares the copied archive to the exact release checksum line
 before extracting `hybridscale`. This detects corruption, not substitution
 of both files. Authenticate the source of the checksum independently.
 
 ```sh
 # Choose systemd (default) OR openrc.
-INIT=systemd sh packaging/install.sh install v0.6.0 /srv/releases
-# INIT=openrc sh packaging/install.sh install v0.6.0 /srv/releases
+INIT=systemd sh packaging/install.sh install v1.0.0 /srv/releases
+# INIT=openrc sh packaging/install.sh install v1.0.0 /srv/releases
 
 cd /etc/hybridscale
 umask 077
@@ -79,13 +80,14 @@ place, restore the pilot writer's timer and verify traffic. Leave rules intact.
 ## Upgrade, revert and remove
 
 Run one operation at a time. Pause the host schedule and drain active checks;
-keep sync running. Set audit mode before switching. Use a new version for
-each upgrade (example below), or substitute `sh packaging/install.sh revert`
-for the upgrade command.
+keep sync running. Set audit mode before switching. This example upgrades an
+existing **v0.6.0** installation to **v1.0.0** using the staged archive above.
+Run it from the extracted v1.0.0 directory. For a revert, substitute
+`sh packaging/install.sh revert` for the upgrade command.
 
 ```sh
 printf '%s\n' audit >/etc/hybridscale/host-mode
-sh packaging/install.sh upgrade v0.6.1 /srv/releases
+sh packaging/install.sh upgrade v1.0.0 /srv/releases
 bin=/opt/hybridscale-host/current/hybridscale
 "$bin" --version
 "$bin" boots --node "$(cat /etc/hybridscale/host-node)" \
@@ -113,7 +115,7 @@ Configuration, keys, the verified store and working rules remain in place.
 
 Use a fresh absolute `DESTDIR` for each init system and export it for every
 operation. For example, `DESTDIR=$(mktemp -d); export DESTDIR` followed by
-`INIT=openrc sh packaging/install.sh install v0.6.0 /path/to/fixtures`.
+`INIT=openrc sh packaging/install.sh install v1.0.0 /path/to/fixtures`.
 Inspect `"$DESTDIR/opt/hybridscale-host/current"` and stage configuration
 below `"$DESTDIR/etc/hybridscale"`. For argument checks use a synthetic
 binary that records its arguments. `DESTDIR` redirects files, **not** kernel
