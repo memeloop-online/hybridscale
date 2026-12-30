@@ -12,7 +12,8 @@ fi
 version=$(cargo metadata --locked --no-deps --format-version 1 |
     jq -er '.packages[] | select(.name == "hybridscale") | .version')
 name="hybridscale-v${version}-linux-amd64"
-tar -czf "$name.tar.gz" packaging docs README.md ROADMAP.md examples \
+test "$version" = "$(cat console/VERSION)"
+tar -czf "$name.tar.gz" packaging docs README.md ROADMAP.md examples console \
     -C "target/$target/release" hybridscale
 sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
 echo "name=$name" >> "$GITHUB_OUTPUT"

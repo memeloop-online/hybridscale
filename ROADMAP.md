@@ -13,6 +13,8 @@ the accepted artifact, its checksum and test evidence in a GitHub Release.
 | 0.5.0 | Diagnostics | Localize route, policy, NAT and path-MTU failures on multiple sites. Report direct and relayed paths. |
 | 0.6.0 | Host packaging and upgrades | Install, upgrade, revert and uninstall on systemd and OpenRC hosts. Include mixed nftables and iptables coverage. |
 | 1.0.0 | Stable operator contract | Repeat installation and upgrade in independent clusters, verify isolation and publish the support matrix and recovery procedure. |
+| 1.0.1 | Static Linux release | Check the same binary on Alpine and Ubuntu and hand off a live OpenRC host. |
+| 1.1.0 | Operator console | Exercise OIDC access control, signed inventory, mutually authenticated host reports, NAT previews, directional link measurements and a batch upgrade plan. |
 
 Cluster-specific addresses, credentials, live command output and installation
 records belong in the operator's private configuration, not in this repository.

@@ -24,6 +24,11 @@ default is read-only. See the [roadmap](ROADMAP.md) for rollout gates
 and [GitHub milestones](https://github.com/memeloop-online/hybridscale/milestones)
 for progress. This project is independent of, and not endorsed by, Tailscale.
 
+The optional [cluster console](docs/console.md) · [集群控制台](docs/zh/console.md)
+runs separately on Node.js 24. It displays host reports and directional
+Tailnet metrics and exports upgrade plans. Existing v1.0.1 hosts can report
+without a binary upgrade. The console cannot run commands on hosts.
+
 ## Get started
 
 Start with the [offline example](docs/index.md) or [离线示例](docs/zh/index.md)

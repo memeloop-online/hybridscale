@@ -23,6 +23,7 @@ navigation:
     pages:
       - [packaging, Install and upgrade, 安装与升级]
       - [delivery, Signed topology, 签名拓扑分发]
+      - [console, Cluster console, 集群控制台]
       - [source-preservation, Source preservation, 保留源地址]
       - [route-lifecycle, Pod routes, Pod 路由]
   - section: Reference

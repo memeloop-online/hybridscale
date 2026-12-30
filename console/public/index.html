@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hybridscale</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M6 6v20m20-20v20M6 22l20-12" fill="none" stroke="currentColor" stroke-width="3"/>
+          <circle cx="6" cy="6" r="4"/><circle cx="26" cy="26" r="4"/>
+        </svg>
+        Hybridscale
+      </div>
+      <button id="language" type="button">简体中文</button>
+      <a id="logout" href="/oauth2/sign_out">Sign out</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <div class="eyebrow" id="label"></div>
+        <h1 id="cluster">Hybridscale</h1>
+      </div>
+      <div class="actions">
+        <span class="muted" id="updated" role="status"></span>
+        <button id="refresh" class="primary" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 16-1l1 2M20 15a8.5 8.5 0 0 1-16 1l-1-2"/>
+          </svg>
+          <span id="refresh-label"></span>
+        </button>
+      </div>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div id="overview"></div>
+    <nav id="nav"></nav>
+    <div id="view"></div>
+    <noscript>Enable JavaScript to view cluster reports. 请启用 JavaScript 查看集群报告。</noscript>
+  </main>
+</body>
+</html>
