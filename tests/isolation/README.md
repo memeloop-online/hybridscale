@@ -7,12 +7,12 @@ containers are privileged and share the runner kernel; network namespaces
 are not a security boundary against untrusted code.
 
 ```sh
-bash tests/isolation/cluster.sh "$archives" v1.0.0
+bash tests/isolation/cluster.sh "$archives" v1.0.1
 ```
 
 Provide an absolute directory containing authenticated Linux amd64 release
 archives and their `.tar.gz.sha256` companions for v0.6.0 and the candidate
-version supplied as the second argument (`v1.0.0` above). Verify
+version supplied as the second argument (`v1.0.1` above). Verify
 the source and checksums before invoking the fixture: `run.sh` extracts
 the candidate publisher before exercising the installer.
 
