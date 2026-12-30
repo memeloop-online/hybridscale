@@ -50,6 +50,34 @@ Boots does not change Tailscale preferences, grants, routes or CNI settings.
    command from a host timer. Set a service timeout for local tools and keep
    management connectivity independent of Kubernetes.
 
+## Example: one missing tunnel exception
+
+Suppose the preview in step 3 on `east` shows just this entry in
+`report.findings`:
+
+```json
+{
+  "level": "drift",
+  "check": "nat",
+  "message": "missing k3s-pod-peer RETURN from 10.32.1.0/24 to 10.32.2.0/24 via tailscale0"
+}
+```
+
+Check `transaction` for both directions. On `east`, traffic from
+`10.32.1.0/24` to `west` leaves via `tailscale0`; traffic from
+`10.32.2.0/24` to `east` leaves via `cni0`. The plan can delete and
+reinsert the existing bridge exception to restore the pair in order.
+Confirm the interfaces and ownership before step 4. After repair, repeat
+the preview and look for:
+
+```json
+{"report": {"node": "east", "peers": 1, "findings": []}, "transaction": null}
+```
+
+For a fresh direct connection from Pod `10.32.1.7` to Pod `10.32.2.8`,
+the receiving socket should see `10.32.1.7`. If it sees another address,
+[record the two addresses for diagnosis](diagnosis.md).
+
 ## Return ownership
 
 Stop the Boots writer and wait for any running invocation to finish. Restore

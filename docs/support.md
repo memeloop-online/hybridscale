@@ -18,6 +18,35 @@ both directions, the source seen by the receiving Pod, and an unrelated
 external connection before and after each [writer handoff](source-preservation.md).
 Keep the previous binary and ownership settings available.
 
+## What v1.0.1 verified on Alpine
+
+Beyond the CI smoke tests, the [live acceptance record](https://github.com/memeloop-online/hybridscale/issues/16#issuecomment-8221419597)
+covers installation of the original archive on Alpine x86_64, mTLS retrieval,
+signed sync, an empty plan, OpenRC audit start/stop and writer handoff.
+`iproute2-minimal` provided JSON-capable `ip`. All 14 tagged rules and the
+separately managed native nftables egress policy stayed unchanged.
+
+Across eight mixed-version nodes, all 56 directions preserved the Pod source
+via Pod IP, ClusterIP and Service DNS over TCP and UDP (336/336 after handoff).
+One pre-handoff UDP timeout did not recur in the targeted retest or final
+matrix. This did not test cold reboot or line-rate performance.
+
+## Example: east passes audit but west sees the wrong source
+
+On `east`, using the [host package](packaging.md), run:
+
+```sh
+bin=/opt/hybridscale-host/current/hybridscale
+"$bin" boots --topology /etc/hybridscale/verified.json --node east --plan
+"$bin" boots --topology /etc/hybridscale/verified.json --node east --diagnose west
+```
+
+Repeat on `west` with the names reversed. Even with empty `report.findings`
+and `transaction: null` in the plan, compare fresh Pod IP and Service
+connections at the receiver. If only the Service path changes the source,
+inspect Service forwarding and masquerading before changing peer rules.
+If observations are incomplete (exit 3), restore visibility first.
+
 ## If a change fails
 
 * **Refresh failed.** Keep the last verified store. Boots reads this local

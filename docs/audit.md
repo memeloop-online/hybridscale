@@ -37,3 +37,29 @@ the checked observations match this specific layout.
 For a valid audit invocation the JSON report is on stdout. CLI usage errors
 instead print a diagnostic on stderr. Never interpret missing output as a clean
 report. Treat topology and reports as private infrastructure records.
+
+## Example: the NAT table could not be read
+
+Suppose `topology.json` contains just `east` (`10.32.1.0/24`) and `west`
+(`10.32.2.0/24`). Run a read-only audit on `east`:
+
+```sh
+hybridscale boots --topology topology.json --node east
+```
+
+If only the POSTROUTING observation fails, the command exits 3:
+
+```json
+{
+  "node": "east",
+  "peers": 1,
+  "findings": [
+    {"level": "unknown", "check": "nat", "message": "could not read iptables POSTROUTING"}
+  ]
+}
+```
+
+Run `iptables -w 5 -t nat -S POSTROUTING` as the same user to see the
+underlying error. Check access and the selected backend, then repeat the
+audit. An unreadable chain is not an empty chain. If the next report shows
+only NAT drift, [preview the proposed repair](source-preservation.md).

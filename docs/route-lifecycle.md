@@ -7,11 +7,17 @@ An idle approval is still an approval.
 
 ## On the advertising host
 
-Use a trusted Hat snapshot and the local node name. Review the proposed change
-before applying it:
+Use a trusted Hat snapshot and the local node name to preview the
+advertisement without changing the daemon's settings:
 
 ```sh
 hybridscale routes --topology topology.json --node east
+```
+
+Confirm that `node` and `prefix` match the intended host and Pod subnet.
+If `desired` is `true` and `advertised` is `false`, add the prefix:
+
+```sh
 hybridscale routes --topology topology.json --node east --apply
 ```
 
@@ -53,14 +59,45 @@ for a conflicting owner, and null when selection is unknown. It does not
 measure delivery. Check kernel forwarding and fresh application connections
 separately.
 
+## Example: advertised but selection is still unknown
+
+Suppose `east` has Pod CIDR `10.32.1.0/24`. Its first preview might show:
+
+```json
+{
+  "node": "east", "prefix": "10.32.1.0/24",
+  "previously_advertised": false, "desired": true,
+  "changed": false, "advertised": false
+}
+```
+
+The preview did not write anything. After a verified first advertisement,
+`changed` and `advertised` are both `true`. The `--observe east` command
+on `west` can still return:
+
+```json
+{"observer": "west", "peer": "east", "prefix": "10.32.1.0/24", "selected": null}
+```
+
+This does not prove that approval was denied. Check approval for that exact
+prefix on `east` and the route visible to `west`, then repeat the observation.
+Once `selected` is `true`, [audit forwarding on `west`](audit.md) and try a
+fresh connection to a Pod on `east`.
+
 ## Withdraw explicitly
 
 Drain traffic and stop any scheduled advertisement for this host. Use a
 snapshot authorizing the exact local prefix, not a shortened list of peers.
-For example, if the local Pod CIDR on `east` is `10.32.1.0/24`:
+Preview withdrawing `10.32.1.0/24` from `east` without changing the list:
 
 ```sh
 hybridscale routes --topology topology.json --node east --withdraw 10.32.1.0/24
+```
+
+Confirm that `node` is `east` and `prefix` is `10.32.1.0/24`.
+If `desired` is `false` and `advertised` is `true`, remove the prefix:
+
+```sh
 hybridscale routes --topology topology.json --node east --withdraw 10.32.1.0/24 --apply
 ```
 
