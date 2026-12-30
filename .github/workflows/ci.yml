@@ -20,7 +20,7 @@ jobs:
         run: |
           sh console/report.test.sh
           docker run --rm --network none -v "$PWD/console:/console:ro" -w /console node:24-bookworm \
-            sh -ec 'node --check server.ts; node --check public/app.js; node --test *.test.ts'
+            sh -ec 'node --check public/app.js; node --experimental-strip-types --test *.test.ts; sh smoke.sh'
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace --all-features
       - name: Exercise Boots in a disposable network namespace
